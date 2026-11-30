@@ -1,0 +1,71 @@
+package vn.cardroid.slottest;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.IBinder;
+import android.util.Log;
+import rikka.shizuku.Shizuku;
+
+/** Starts the reader through Shizuku. */
+final class Shell {
+    private static boolean listening;
+    private static Context app;
+
+    private static final ServiceConnection connection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            Log.i(AlertService.TAG, "reader service connected");
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            Log.i(AlertService.TAG, "reader service gone");
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(Shell::start, 1_000);
+        }
+    };
+
+    private Shell() {
+    }
+
+    /** Called when the process starts: whenever Shizuku comes up, the reader follows by itself. */
+    static synchronized void listen(Context context) {
+        app = context.getApplicationContext();
+        if (listening) return;
+        listening = true;
+        Shizuku.addBinderReceivedListenerSticky(Shell::start);
+        Shizuku.addRequestPermissionResultListener((code, result) -> start());
+    }
+
+    static boolean up() {
+        try {
+            return Shizuku.pingBinder();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    static boolean allowed() {
+        try {
+            return up() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    static void ask() {
+        if (up() && !allowed()) Shizuku.requestPermission(1);
+    }
+
+    static void start() {
+        if (!allowed()) return;
+        try {
+            int version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+            Shizuku.bindUserService(new Shizuku.UserServiceArgs(new ComponentName(app, ReaderService.class))
+                    .daemon(true).processNameSuffix("reader").version(version), connection);
+        } catch (Exception e) {
+            Log.w(AlertService.TAG, "reader start", e);
+        }
+    }
+}
