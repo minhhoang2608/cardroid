@@ -89,8 +89,8 @@ public final class Collector {
                             bytes += f.length();
                         }
                         if (frames % 10 == 1) {
-                            new ProcessBuilder("am", "broadcast", "-a", "vn.cardroid.slottest.SAMPLES",
-                                    "-p", "vn.cardroid.slottest", "--ei", "saved", "" + saved,
+                            new ProcessBuilder("am", "broadcast", "-a", "vn.cardroid.SAMPLES",
+                                    "-p", "vn.cardroid", "--ei", "saved", "" + saved,
                                     "--ei", "kb", "" + (bytes >> 10))
                                     .redirectErrorStream(true)
                                     .redirectOutput(new File("/dev/null")).start();

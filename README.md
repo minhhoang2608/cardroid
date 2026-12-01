@@ -4,7 +4,7 @@ Hiện cảnh báo giới hạn tốc độ và camera của **Vietmap Live** tr
 
 Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô cảnh báo riêng đè lên ô thời tiết của Android Auto. Không cần root, không sửa Vietmap hay Android Auto.
 
-> **Bản thử nghiệm.** Mới thử trên Galaxy M15 (Android 16) với màn hình giả lập của Android Auto, bản 0.7.3 chưa thử trên xe. Số có thể sai hoặc trễ. Luôn theo biển báo thật trên đường.
+> **Bản thử nghiệm.** Mới thử trên Galaxy M15 (Android 16) với màn hình giả lập của Android Auto, ô tự vẽ chưa thử trên xe. Số có thể sai hoặc trễ. Luôn theo biển báo thật trên đường.
 
 ## Có gì
 
@@ -24,7 +24,7 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 
 ## Cài và dùng
 
-1. Cài app, mở **Cardroid → Thiết lập** và làm theo nút ở cuối màn hình: thông báo, hiện nổi, Shizuku.
+1. Tải APK ở mục [Releases](https://github.com/minhhoang2608/cardroid/releases), cài rồi mở **Cardroid → Thiết lập** và làm theo nút ở cuối màn hình: thông báo, hiện nổi, Shizuku.
 2. Nối Android Auto, mở màn hình chính có bản đồ.
 3. Ô cảnh báo tự hiện. Trang **Thử với số giả** để xem ô khi xe đang đỗ.
 
@@ -42,13 +42,13 @@ Cardroid chỉ chụp vùng bong bóng, hoặc phần trên bên trái khi màn 
 
 ## Cấu trúc
 
-- `spikes/slot-test`: ứng dụng.
+- `app`: ứng dụng.
 - `spikes/bubble`: bộ lấy mẫu, tạo mẫu chữ và chạy xe ảo để thử. Chạy xe ảo sẽ gửi vị trí giả cho Vietmap và Google.
 - `spikes/overlay`, `spikes/media-card`: các thử nghiệm trước.
 
 ## Build
 
-`spikes/slot-test/build.sh` dùng thẳng công cụ của Android SDK, không cần Gradle. Đường dẫn trong file đang theo máy của tác giả (`E:/AndroidDev`), cần sửa cho máy bạn: JDK 17, SDK platform 36, build-tools 36.0.0, và các AAR Shizuku API 13.1.5 đã giải nén.
+`app/build.sh` dùng thẳng công cụ của Android SDK, không cần Gradle. Đường dẫn trong file đang theo máy của tác giả (`E:/AndroidDev`), cần sửa cho máy bạn: JDK 17, SDK platform 36, build-tools 36.0.0, và các AAR Shizuku API 13.1.5 đã giải nén.
 
 ## Giới hạn đã biết
 
@@ -59,6 +59,6 @@ Cardroid chỉ chụp vùng bong bóng, hoặc phần trên bên trái khi màn 
 
 ## Giấy phép
 
-Mã nguồn: [GPL-3.0](LICENSE). Phông Barlow và Be Vietnam Pro: OFL-1.1, xem `spikes/slot-test/licenses`. Bản build dùng [Shizuku API](https://github.com/RikkaApps/Shizuku-API), có giấy phép riêng.
+Mã nguồn: [GPL-3.0](LICENSE). Phông Barlow và Be Vietnam Pro: OFL-1.1, xem `app/assets/licenses`. Bản build dùng [Shizuku API](https://github.com/RikkaApps/Shizuku-API) (MIT).
 
 Dự án cá nhân, không liên kết với Vietmap, Google hay VinFast.
