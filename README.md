@@ -2,9 +2,13 @@
 
 ## Video hướng dẫn cài đặt
 
-[![Xem video hướng dẫn cài đặt và sử dụng Cardroid](video/bia.png)](video/Cardroid-huong-dan.mp4)
+<div align="center">
 
-Video 4 phút 38 giây, có chữ, không tiếng: bật Shizuku, bong bóng Vietmap, Android Auto, cài app, thử và dùng hằng ngày. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5); máy khác có thể khác tên mục.
+https://github.com/user-attachments/assets/10d878ef-b3aa-41bc-8448-caa9234320e3
+
+_Video dài 4 phút 38 giây, không có tiếng. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục._
+
+</div>
 
 ## Giới thiệu
 
