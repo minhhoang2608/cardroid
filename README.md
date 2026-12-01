@@ -4,7 +4,7 @@
 
 <div align="center">
 
-VIDEO_URL
+https://github.com/user-attachments/assets/9e4909bf-6dc1-4fff-a5a2-d9dcd3683064
 
 _Video của bản 1.0.0, dài 4 phút 51 giây, không có tiếng. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục._
 
