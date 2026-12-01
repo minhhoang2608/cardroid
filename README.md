@@ -68,7 +68,7 @@ Cardroid chỉ chụp vùng bong bóng và cột biển phụ bên phải nó, h
 ## Giới hạn đã biết
 
 - Dựa vào giao diện của Vietmap và API ẩn của Android, nên bản cập nhật của họ có thể làm hỏng.
-- Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "Chưa rõ".
+- Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "?".
 - Ô đè lên vị trí thẻ tin nhắn của Android Auto.
 - Chưa thấy Vietmap đưa biển tốc độ tối thiểu vào bong bóng, nên ô chưa hiện được biển này.
 - Chưa thử: ô 2 hàng 3 cột trên xe thật, cuộc gọi đến, khởi động lại máy.
