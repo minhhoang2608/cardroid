@@ -1,5 +1,13 @@
 # Cardroid
 
+## Video hướng dẫn cài đặt
+
+[![Xem video hướng dẫn cài đặt và sử dụng Cardroid](video/bia.png)](video/Cardroid-huong-dan.mp4)
+
+Video 4 phút 38 giây, có chữ, không tiếng: bật Shizuku, bong bóng Vietmap, Android Auto, cài app, thử và dùng hằng ngày. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5); máy khác có thể khác tên mục.
+
+## Giới thiệu
+
 Hiện cảnh báo giới hạn tốc độ và camera của **Vietmap Live** trên Android Auto, ngay cạnh **Google Maps bản xe**.
 
 Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô cảnh báo riêng đè lên ô thời tiết của Android Auto. Không cần root, không sửa Vietmap hay Android Auto.
@@ -43,6 +51,7 @@ Cardroid chỉ chụp vùng bong bóng, hoặc phần trên bên trái khi màn 
 ## Cấu trúc
 
 - `app`: ứng dụng.
+- `video`: video hướng dẫn và nguồn dựng (`huong-dan.html`, `render.mjs`).
 - `spikes/bubble`: bộ lấy mẫu, tạo mẫu chữ và chạy xe ảo để thử. Chạy xe ảo sẽ gửi vị trí giả cho Vietmap và Google.
 - `spikes/overlay`, `spikes/media-card`: các thử nghiệm trước.
 
