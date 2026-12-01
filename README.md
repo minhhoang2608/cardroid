@@ -4,9 +4,9 @@
 
 <div align="center">
 
-https://github.com/user-attachments/assets/10d878ef-b3aa-41bc-8448-caa9234320e3
+https://github.com/user-attachments/assets/9e4909bf-6dc1-4fff-a5a2-d9dcd3683064
 
-_Video dài 4 phút 38 giây, không có tiếng. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục. Ô cảnh báo trong video là kiểu cũ, trước bản 1.0.0._
+_Video của bản 1.0.0, dài 4 phút 51 giây, không có tiếng. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục._
 
 </div>
 
@@ -22,7 +22,7 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 
 - Ô 2 hàng 3 cột giống bong bóng Vietmap: biển giới hạn ở cột đầu, bốn ô còn lại cho camera và biển phía trước kèm số mét. Cả ô chuyển đỏ khi quá tốc độ.
 - Biển phụ đang có hiệu lực (như cấm vượt) ở lại tới khi Vietmap bỏ đi.
-- Phân biệt camera thường, camera AI, camera đèn đỏ, camera tốc độ. Biển chưa có hình riêng thì dùng đúng hình trong bong bóng.
+- Có hình riêng cho camera đèn đỏ và camera tốc độ; camera AI hiện như camera thường. Biển chưa có hình riêng thì dùng đúng hình trong bong bóng.
 - Nối Android Auto thì tự mở Vietmap và chạy. Ngắt hẳn thì tắt Vietmap và tắt màn hình.
 - Mất bong bóng, bộ đọc dừng hay lỡ bấm nút nguồn thì tự khôi phục. Mở biểu tượng Cardroid trên xe để chạy lại ngay.
 - Màn hình điện thoại tối, có khoá chạm (giữ 2 giây để mở).
@@ -68,7 +68,7 @@ Cardroid chỉ chụp vùng bong bóng và cột biển phụ bên phải nó, h
 ## Giới hạn đã biết
 
 - Dựa vào giao diện của Vietmap và API ẩn của Android, nên bản cập nhật của họ có thể làm hỏng.
-- Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "Chưa rõ".
+- Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "?".
 - Ô đè lên vị trí thẻ tin nhắn của Android Auto.
 - Chưa thấy Vietmap đưa biển tốc độ tối thiểu vào bong bóng, nên ô chưa hiện được biển này.
 - Chưa thử: ô 2 hàng 3 cột trên xe thật, cuộc gọi đến, khởi động lại máy.
