@@ -117,7 +117,7 @@ public final class AlertService extends Service {
         if (!running || w <= 0 || h <= 0 || !Hub.on(this, Hub.ART)) return null;
         if (!live) alert.fake(tick);
         String key = w + "x" + h + alert.limit + alert.over + alert.lost + alert.title + alert.body + alert.mainKind
-                + alert.mainDistance + alert.nextKind + alert.nextDistance + alert.bar + live;
+                + alert.mainDistance + alert.nextKind + alert.nextDistance + alert.bar + alert.board.key() + live;
         if (key.equals(artKey) && data.getBoolean("drawn")) return null;
         artKey = key;
         if (art == null) art = new SlotArt(this);
@@ -147,6 +147,8 @@ public final class AlertService extends Service {
         guard();
         if (seen) bubbleAnew = false;
         int[] box = data.getIntArray("box");
+        String[] signs = data.getStringArray("extraKinds");
+        patch.signs(data.getBoolean("edge") || signs != null && signs.length > 0);
         if (box != null) patch.follow(box[0], box[1], box[2], box[3]);
         if (alert.update(data, lastData)) changed(data);
     }

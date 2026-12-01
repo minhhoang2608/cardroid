@@ -151,19 +151,31 @@ public final class Live {
     }
 
     /** True when the strip at the right edge is pure backdrop, so nothing covers the bubble. */
-    private static boolean backdrop(int[] px, int w, int h) {
-        for (int y = 0; y < h; y += 5) {
+    private static boolean backdrop(int[] px, int w, int h, int from, int to) {
+        for (int y = from; y < Math.min(h, to); y += 5) {
             for (int x = w - STRIP; x < w; x += 5) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
         }
         return true;
     }
 
+    /** Quick check before reading: the last rows and the first ones are backdrop, so only the middle is lit. */
+    private static boolean signEdge(int[] px, int w, int h) {
+        return backdrop(px, w, h, 0, 20) && backdrop(px, w, h, h - 10, h);
+    }
+
+    private static boolean column(int[] px, int w, int x, int from, int to) {
+        for (int y = from; y < to; y += 3) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
+        return true;
+    }
+
+    private static boolean lastEdge;
     private static Reader.Result last;
     private static String lastState;
 
     /** Reads one area; sets lastState and, when a bubble was found, last. */
     private static void look(Reader reader, Rect area) throws Exception {
         last = null;
+        lastEdge = false;
         lastState = "none";
         Bitmap shot = Screen.shot(area);
         if (shot == null) return;
@@ -172,11 +184,20 @@ public final class Live {
         int[] px = new int[w * h];
         shot.getPixels(px, 0, w, 0, 0, w, h);
         shot.recycle();
-        if (!backdrop(px, w, h)) {
+        boolean clear = backdrop(px, w, h, 0, h);
+        Reader.Result r = clear || signEdge(px, w, h) ? reader.read(px, w, h) : null;
+        if (r != null && !clear && r.found) {
+            // The left edge of a sign beside the bubble: everything else in the strip must be backdrop.
+            int from = r.box[1];
+            int to = Math.min(h, r.box[3] + 12);
+            clear = w - r.box[2] < 100 && backdrop(px, w, h, 0, from) && backdrop(px, w, h, to, h)
+                    && column(px, w, r.box[2] + 8, from, to);
+            lastEdge = clear;
+        }
+        if (r == null || !clear) {
             lastState = "nobackdrop";
             return;
         }
-        Reader.Result r = reader.read(px, w, h);
         if (!r.found) {
             lastState = "nobubble";
             return;
@@ -280,7 +301,7 @@ public final class Live {
             }
             Bundle order = null;
             boolean asked = false;
-            String key = state + (r == null ? "" : r);
+            String key = state + lastEdge + (r == null ? "" : r);
             if (!key.equals(lastKey) || now - lastSent >= 1_000) {
                 Bundle data = new Bundle();
                 data.putString("state", recovering && !state.equals("ok") ? "recovering" : state);
@@ -294,6 +315,11 @@ public final class Live {
                     data.putString("signDistance", r.signDistance);
                     data.putString("camera", r.camera);
                     data.putString("cameraDistance", r.cameraDistance);
+                    data.putBoolean("edge", lastEdge);
+                    data.putIntArray("signPic", r.signPic);
+                    data.putIntArray("cameraPic", r.cameraPic);
+                    data.putStringArray("extraKinds", r.extraKinds.toArray(new String[0]));
+                    for (int i = 0; i < r.extras.size(); i++) data.putIntArray("extra" + i, r.extras.get(i));
                 }
                 order = exchange(data);
                 lastKey = key;

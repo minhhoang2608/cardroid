@@ -6,10 +6,13 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Draws the whole slot on the car's dashboard. Sizes are fractions of the height, so it fits any car; long
+ * Draws the whole slot on the car's dashboard: the limit in the first of three columns, four signs beside it. Sizes are fractions of the height, so it fits any car; long
  * words shrink to the space left. Kinds: a number = limit sign, "camera", "ai", other = unknown warning.
  */
 final class SlotArt {
@@ -19,8 +22,6 @@ final class SlotArt {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int SOFT = 0xFFC3CED9;
     private static final int SOFT_OVER = 0xFFFFD9D6;
-    private static final int OFF = 0xFF454A51;
-    private static final int OFF_OVER = 0xFF6B1015;
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
     private final Typeface head;
@@ -44,8 +45,8 @@ final class SlotArt {
         float r = 26 * density;
         c.drawRoundRect(0, 0, width, height, r, r, p);
         float pad = h * 0.12f;
-        float d = Math.min(h - 2 * pad, width * 0.32f);
-        sign(a.limit, pad + d / 2, h / 2, d / 2, a.lost);
+        float d = Math.min(h - 2 * pad, width / 3f - h * 0.10f);
+        sign(a.limit, a.lost ? pad + d / 2 : width / 6f + h * 0.02f, h / 2, d / 2, a.lost);
         float x = pad + d + h * 0.15f;
         float w = width - x - pad;
         int soft = a.over ? SOFT_OVER : SOFT;
@@ -54,48 +55,85 @@ final class SlotArt {
             text(words, a.body, x, h * 0.70f, h * 0.135f, w, soft);
             return bitmap;
         }
-        if (a.mainKind.isEmpty()) {
-            text(words, a.over ? "Giảm tốc độ" : "Phía trước", x, h * 0.36f, h * 0.15f, w, soft);
-            text(head, a.over ? "Quá " + a.limit : "Chưa có", x, h * 0.74f, h * 0.36f, w, WHITE);
-            return bitmap;
-        }
-        float icon = h * 0.115f;
-        icon(a.mainKind, x + icon, h * 0.22f, icon);
-        text(words, a.over ? "Giảm tốc độ" : name(a.mainKind), x + icon * 2 + h * 0.06f, h * 0.275f,
-                h * 0.145f, w - icon * 2 - h * 0.06f, soft);
-        boolean known = !"chưa rõ".equals(a.mainDistance) && !"?".equals(a.mainDistance);
-        text(head, known ? a.mainDistance : "Chưa rõ", x, h * 0.66f, h * 0.37f, w, WHITE);
-        float y = h * 0.83f;
-        float left = w;
-        if (!a.nextKind.isEmpty()) {
-            float small = h * 0.085f;
-            p.setTypeface(words);
-            p.setTextSize(h * 0.125f);
-            String at = "chưa rõ".equals(a.nextDistance) ? "?" : a.nextDistance;
-            float tw = p.measureText(at);
-            float start = x + w - tw - small * 2 - h * 0.035f;
-            icon(a.nextKind, start + small, y, small);
-            text(words, at, start + small * 2 + h * 0.035f, y + h * 0.045f, h * 0.125f, tw + 2, soft);
-            left = start - x - h * 0.08f;
-        }
-        if (a.bar && a.mainMetres >= 0 && a.mainMetres <= 500) {
-            bar(a.mainMetres, x, y, left, a.over);
-        } else if (a.nextKind.isEmpty()) {
-            text(words, a.over ? "Giới hạn " + a.limit : "Sau đó: chưa có", x, y + h * 0.045f, h * 0.125f, w, soft);
-        } else {
-            text(words, "Sau đó", x, y + h * 0.045f, h * 0.125f, left, soft);
-        }
+        cells(a, width);
         return bitmap;
     }
 
-    private static String name(String kind) {
-        if ("camera".equals(kind)) return "Camera";
-        if ("ai".equals(kind)) return "Camera AI";
-        return number(kind) ? "Giới hạn mới" : "Cảnh báo";
+    /** Two rows of two beside the limit: a sign with its distance below, or a larger sign in force. */
+    private void cells(LiveAlert a, int width) {
+        List<Board.Sign> signs = a.board.shown();
+        float left = width / 3f;
+        float cw = (width - left - h * 0.06f) / 2;
+        float ch = h / 2;
+        for (int i = 0; i < Board.CELLS; i++) {
+            float cx = left + cw * (i % 2) + cw / 2;
+            float top = ch * (i / 2) + (i < 2 ? h * 0.035f : h * 0.012f);
+            if (i >= signs.size()) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(a.over ? 0x22FFFFFF : 0x14FFFFFF);
+                c.drawCircle(cx, top + ch * 0.47f, h * 0.05f, p);
+                continue;
+            }
+            Board.Sign s = signs.get(i);
+            if (s.at.isEmpty()) {
+                icon(s.kind, s.pic, cx, top + ch * 0.49f, h * 0.185f);
+                continue;
+            }
+            icon(s.kind, s.pic, cx, top + h * 0.15f, h * 0.145f);
+            p.setTypeface(head);
+            p.setTextSize(h * 0.17f);
+            float tw = Math.min(p.measureText(s.at), cw * 0.96f);
+            text(head, s.at, cx - tw / 2, top + h * 0.435f, h * 0.17f, cw * 0.96f, near(a, s));
+        }
     }
 
-    private static boolean number(String s) {
-        return !s.isEmpty() && Character.isDigit(s.charAt(0));
+    /** Cameras get a colour by distance, as the bar on the old card did. */
+    private static int near(LiveAlert a, Board.Sign s) {
+        if (a.over || !a.bar() || !Kinds.camera(s.kind) || s.metres < 0 || s.metres > 500) return WHITE;
+        return s.metres < 200 ? 0xFFFF6B63 : s.metres < 300 ? 0xFFF4B942 : 0xFF6BD694;
+    }
+
+    private void picture(int[] pixels, float cx, float cy, float r) {
+        Bitmap b = Bitmap.createBitmap(pixels, Kinds.PIC, Kinds.PIC, Bitmap.Config.ARGB_8888);
+        p.setColor(0xFFFFFFFF);
+        p.setFilterBitmap(true);
+        c.drawBitmap(b, new Rect(0, 0, Kinds.PIC, Kinds.PIC), new RectF(cx - r, cy - r, cx + r, cy + r), p);
+    }
+
+    /** Made-up signs for the test screen: no overtaking, the lowest speed allowed, no stopping. */
+    static List<int[]> samples(int count) {
+        List<int[]> out = new ArrayList<>();
+        int n = Kinds.PIC;
+        for (int k = 0; k < count; k++) {
+            Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setColor(k == 1 ? WHITE : RED);
+            c.drawCircle(n / 2f, n / 2f, n / 2f, p);
+            p.setColor(k == 0 ? WHITE : 0xFF1F6FE0);
+            c.drawCircle(n / 2f, n / 2f, n * (k == 1 ? 0.47f : 0.40f), p);
+            if (k == 0) {
+                p.setColor(RED);
+                c.drawRoundRect(n * 0.17f, n * 0.40f, n * 0.47f, n * 0.62f, 6, 6, p);
+                p.setColor(0xFF111111);
+                c.drawRoundRect(n * 0.53f, n * 0.40f, n * 0.83f, n * 0.62f, 6, 6, p);
+            } else if (k == 1) {
+                p.setColor(WHITE);
+                p.setTypeface(Typeface.DEFAULT_BOLD);
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTextSize(n * 0.5f);
+                c.drawText("60", n / 2f, n * 0.68f, p);
+            } else {
+                p.setColor(RED);
+                p.setStrokeWidth(n * 0.1f);
+                c.drawLine(n * 0.22f, n * 0.22f, n * 0.78f, n * 0.78f, p);
+                c.drawLine(n * 0.78f, n * 0.22f, n * 0.22f, n * 0.78f, p);
+            }
+            int[] px = new int[n * n];
+            b.getPixels(px, 0, n, 0, 0, n, n);
+            out.add(px);
+        }
+        return out;
     }
 
     /** Baseline text, shrunk to fit. */
@@ -112,7 +150,7 @@ final class SlotArt {
 
     private void sign(String value, float cx, float cy, float r, boolean lost) {
         p.setStyle(Paint.Style.FILL);
-        boolean known = number(value) && !lost;
+        boolean known = Kinds.number(value) && !lost;
         p.setColor(known ? WHITE : 0xFF6B7885);
         c.drawCircle(cx, cy, r, p);
         p.setColor(known ? RED : 0xFF26323F);
@@ -128,13 +166,13 @@ final class SlotArt {
         c.drawText(s, cx, cy - (m.ascent + m.descent) / 2 - r * 0.02f, p);
     }
 
-    private void icon(String kind, float cx, float cy, float r) {
-        if (number(kind)) {
+    private void icon(String kind, int[] pixels, float cx, float cy, float r) {
+        if (Kinds.number(kind)) {
             sign(kind, cx, cy, r, false);
             return;
         }
         p.setStyle(Paint.Style.FILL);
-        if ("camera".equals(kind) || "ai".equals(kind)) {
+        if (Kinds.camera(kind)) {
             // A camera on its arm, seen from the side.
             p.setColor(WHITE);
             c.drawCircle(cx, cy, r, p);
@@ -149,6 +187,17 @@ final class SlotArt {
             c.drawLine(cx - r * 0.10f, cy + r * 0.10f, cx - r * 0.42f, cy + r * 0.50f, p);
             c.drawLine(cx - r * 0.42f, cy + r * 0.50f, cx - r * 0.66f, cy + r * 0.50f, p);
             p.setStyle(Paint.Style.FILL);
+            if ("redlight".equals(kind)) trafficLight(cx + r * 0.62f, cy - r * 0.42f, r);
+            if ("speedcam".equals(kind)) {
+                p.setColor(RED);
+                c.drawCircle(cx + r * 0.58f, cy - r * 0.50f, r * 0.42f, p);
+                p.setColor(WHITE);
+                c.drawCircle(cx + r * 0.58f, cy - r * 0.50f, r * 0.30f, p);
+            }
+            return;
+        }
+        if (pixels != null && pixels.length == Kinds.PIC * Kinds.PIC) {
+            picture(pixels, cx, cy, r * 1.1f);
             return;
         }
         Path tri = new Path();
@@ -163,16 +212,18 @@ final class SlotArt {
         c.drawCircle(cx, cy + r * 0.52f, r * 0.14f, p);
     }
 
-    private void bar(int metres, float x, float y, float w, boolean over) {
-        int filled = Math.max(1, Math.min(5, 5 - metres / 100));
-        int on = over ? WHITE : filled >= 4 ? 0xFFFF5A52 : filled == 3 ? 0xFFF4B942 : 0xFF4FC27A;
-        float gap = h * 0.035f;
-        float one = (w - 4 * gap) / 5;
-        float t = h * 0.045f;
-        for (int i = 0; i < 5; i++) {
-            p.setColor(i < filled ? on : over ? OFF_OVER : OFF);
-            float l = x + i * (one + gap);
-            c.drawRoundRect(l, y - t, l + one, y + t, t * 0.7f, t * 0.7f, p);
+    /** Over the corner of the camera, with a light edge so it stands out on any background. */
+    private void trafficLight(float cx, float cy, float r) {
+        float w = r * 0.30f;
+        float t = r * 0.64f;
+        p.setColor(WHITE);
+        c.drawRoundRect(cx - w - r * 0.08f, cy - t - r * 0.08f, cx + w + r * 0.08f, cy + t + r * 0.08f, w, w, p);
+        p.setColor(0xFF1F2226);
+        c.drawRoundRect(cx - w, cy - t, cx + w, cy + t, w * 0.7f, w * 0.7f, p);
+        int[] lights = {0xFFFF3B30, 0xFFF4B942, 0xFF34C759};
+        for (int i = 0; i < 3; i++) {
+            p.setColor(lights[i]);
+            c.drawCircle(cx, cy + (i - 1) * r * 0.40f, r * 0.17f, p);
         }
     }
 }

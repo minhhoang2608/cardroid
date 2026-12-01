@@ -2,6 +2,8 @@ package vn.cardroid;
 
 import android.content.Context;
 import android.os.Bundle;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Turns bubble readings into card text. Speed is never shown; it only turns the sign red. */
 final class LiveAlert {
@@ -22,8 +24,15 @@ final class LiveAlert {
     int mainMetres = -1;
     String nextKind = "";
     String nextDistance = "";
+    /** The four cells beside the limit. */
+    final Board board = new Board();
     private boolean showBar = true;
     private boolean showOver = true;
+
+    /** The "stress cameras that are near" setting. */
+    boolean bar() {
+        return showBar;
+    }
 
     void settings(Context context) {
         showBar = Hub.on(context, Hub.CAMERA);
@@ -58,14 +67,17 @@ final class LiveAlert {
     private static final class Slot {
         final Field kind = new Field();
         final Field distance = new Field();
+        int[] pic;
         private String lastDistance = "";
         private long changedAt;
         private boolean frozen;
         String at = "";
 
         /** Text such as "camera 120 m", or "" when there is nothing (or the bubble left an old value). */
-        String read(String k, String d, int speed, long now) {
+        String read(String k, String d, int[] picture, int speed, long now) {
             kind.set(k, now);
+            if (picture != null) pic = picture;
+            else if (Kinds.drawn(kind.value)) pic = null;
             distance.set(d, now);
             if (!distance.value.equals(lastDistance) || speed < 15) {
                 lastDistance = distance.value;
@@ -79,7 +91,14 @@ final class LiveAlert {
             if (number(kind.value) >= 0) return RING + " " + kind.value + ": " + at;
             if ("camera".equals(kind.value)) return CAM + " " + at;
             if ("ai".equals(kind.value)) return CAM + " AI " + at;
+            if (Kinds.camera(kind.value)) return CAM + " " + Kinds.name(kind.value).substring(7) + " " + at;
             return WARN + " " + at;
+        }
+
+        /** Unreadable for a while: Vietmap shows something, we do not know what. */
+        Board.Sign sign() {
+            int[] p = Kinds.drawn(kind.value) ? null : pic;
+            return new Board.Sign(kind.value, p, frozen ? "?" : at, metres(), false);
         }
 
         int metres() {
@@ -87,7 +106,7 @@ final class LiveAlert {
         }
 
         boolean camera() {
-            return "camera".equals(kind.value) || "ai".equals(kind.value);
+            return Kinds.camera(kind.value);
         }
     }
 
@@ -121,8 +140,10 @@ final class LiveAlert {
         // Vietmap turns the bubble red over the limit. Two readings in a row, so one frame cannot raise it.
         overCount = data.getBoolean("red") ? Math.min(2, overCount + 1) : 0;
         over = showOver && overCount >= 2;
-        String a = first.read(data.getString("sign"), data.getString("signDistance"), speed, now);
-        String b = second.read(data.getString("camera"), data.getString("cameraDistance"), speed, now);
+        String a = first.read(data.getString("sign"), data.getString("signDistance"),
+                data.getIntArray("signPic"), speed, now);
+        String b = second.read(data.getString("camera"), data.getString("cameraDistance"),
+                data.getIntArray("cameraPic"), speed, now);
         Slot near = a.isEmpty() ? second : first;
         boolean two = !a.isEmpty() && !b.isEmpty();
         String main = a.isEmpty() ? b : a;
@@ -135,6 +156,15 @@ final class LiveAlert {
         mainMetres = metres;
         nextKind = two ? second.kind.value : "";
         nextDistance = two ? second.at : "";
+        List<Board.Sign> signs = new ArrayList<>();
+        if (!a.isEmpty()) signs.add(first.sign());
+        if (!b.isEmpty()) signs.add(second.sign());
+        String[] kinds = data.getStringArray("extraKinds");
+        for (int i = 0; kinds != null && i < kinds.length; i++) {
+            int[] p = data.getIntArray("extra" + i);
+            if (p != null && p.length == Kinds.PIC * Kinds.PIC) signs.add(new Board.Sign(kinds[i], p, "", -1, true));
+        }
+        board.update(signs, now);
         if (over) {
             title = WARN + " Giảm tốc độ";
             body = join(main, main.isEmpty() ? "" : bar.isEmpty() ? next : bar, "Vượt giới hạn");
@@ -172,7 +202,7 @@ final class LiveAlert {
                 mainMetres = -1;
                 break;
             case 2:
-                mainKind = "ai";
+                mainKind = "redlight";
                 break;
             case 3:
                 over = true;
@@ -185,6 +215,22 @@ final class LiveAlert {
             default:
                 lost("Mất tín hiệu", "Tự thử lại, hoặc mở Cardroid");
         }
+        if (!lost) fakeBoard(tick / 10 % 6, ahead);
+    }
+
+    private void fakeBoard(int part, int ahead) {
+        board.clear();
+        List<Board.Sign> signs = new ArrayList<>();
+        String[] kinds = part == 1 ? new String[0] : part == 2 ? new String[] {"redlight"}
+                : part == 4 ? new String[] {"x"} : new String[] {"camera", "80"};
+        int[] gaps = {0, 230};
+        for (int i = 0; i < kinds.length; i++) {
+            signs.add(new Board.Sign(kinds[i], null, ahead + gaps[i] + " m", ahead + gaps[i], false));
+        }
+        for (int[] p : SlotArt.samples(part % 3)) signs.add(new Board.Sign("f" + signs.size(), p, "", -1, true));
+        // Twice, as signs in force are only believed the second time.
+        board.update(signs, 1);
+        board.update(signs, 2);
     }
 
     boolean checkStale(long age) {
@@ -202,11 +248,12 @@ final class LiveAlert {
         mainKind = "";
         nextKind = "";
         mainMetres = -1;
+        board.clear();
         return changed();
     }
 
     private boolean changed() {
-        String key = limit + over + lost + title + body + mainKind + mainDistance + nextKind + nextDistance;
+        String key = limit + over + lost + title + body + mainKind + mainDistance + nextKind + nextDistance + board.key();
         if (key.equals(shown)) return false;
         shown = key;
         return true;
@@ -232,6 +279,9 @@ final class LiveAlert {
     }
 
     private static int metres(String shownDistance) {
+        if (shownDistance.endsWith(" km")) {
+            return Math.round(Float.parseFloat(shownDistance.replace(" km", "").replace(',', '.')) * 1000);
+        }
         return shownDistance.endsWith(" m") ? number(shownDistance.substring(0, shownDistance.length() - 2)) : -1;
     }
 

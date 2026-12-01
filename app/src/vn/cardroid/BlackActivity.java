@@ -101,7 +101,8 @@ public final class BlackActivity extends Activity {
         setShowWhenLocked(true);
         setTurnScreenOn(true);
         WindowManager.LayoutParams params = getWindow().getAttributes();
-        params.screenBrightness = 0.05f;
+        // The lowest the phone allows; the reader captures pixels, not light.
+        params.screenBrightness = 0f;
         getWindow().setAttributes(params);
         getWindow().setNavigationBarColor(BACKDROP);
         getWindow().setStatusBarColor(BACKDROP);

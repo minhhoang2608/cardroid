@@ -37,11 +37,17 @@ final class Reader {
         String cameraDistance = "";
         boolean red;
         double worst;
+        /** The picture in a lower cell, when we have no drawing of our own for it. */
+        int[] signPic;
+        int[] cameraPic;
+        /** Signs in force now, which Vietmap stacks to the right of the bubble. */
+        final List<int[]> extras = new ArrayList<>();
+        final List<String> extraKinds = new ArrayList<>();
 
         @Override
         public String toString() {
             return found ? (red ? "RED " : "") + "limit=" + limit + " speed=" + speed + " sign=" + sign + " @" + signDistance
-                    + " cam=" + camera + " @" + cameraDistance : "no bubble";
+                    + " cam=" + camera + " @" + cameraDistance + " extra=" + String.join(",", extraKinds) : "no bubble";
         }
     }
 
@@ -102,6 +108,9 @@ final class Reader {
         r.signDistance = text(area(x + 12 * s, y + 317 * s, x + 176 * s, y + 362 * s), false);
         r.camera = sign(x + 261 * s, y + 272 * s, 42 * s);
         r.cameraDistance = text(area(x + 182 * s, y + 317 * s, x + 345 * s, y + 362 * s), false);
+        if (picture(r.sign)) r.signPic = pic(x + 95 * s, y + 272 * s, 43 * s);
+        if (picture(r.camera)) r.cameraPic = pic(x + 261 * s, y + 272 * s, 43 * s);
+        extras(r, s);
         r.worst = worst;
         return r;
     }
@@ -165,7 +174,144 @@ final class Reader {
             return icon(cx, cy, radius);
         }
         if (grey >= 40) return "-";
-        return "icon";
+        return icon(cx, cy, radius);
+    }
+
+    private static boolean picture(String kind) {
+        return !kind.isEmpty() && !"-".equals(kind) && !"?".equals(kind) && !Kinds.drawn(kind);
+    }
+
+    private static final int BACK = 0xFF050A0F;
+    /** Room right of the bubble body where the signs in force appear: 8 dp margin, then 40 dp pictures. */
+    static final int EXTRA_FROM = 12;
+    static final int EXTRA_TO = 150;
+    private static final int MAX_EXTRAS = 3;
+
+    private boolean lit(int x, int y) {
+        int c = px[y * w + x];
+        return Math.abs((c >> 16 & 255) - 5) + Math.abs((c >> 8 & 255) - 10) + Math.abs((c & 255) - 15) > 36;
+    }
+
+    /** Finds the stacked pictures by the empty rows between them; whatever they show is passed on as seen. */
+    private void extras(Result r, double s) {
+        int x0 = (int) Math.round(r.box[2] + EXTRA_FROM * s);
+        int x1 = (int) Math.min(w, Math.round(r.box[2] + EXTRA_TO * s));
+        int end = (int) Math.min(h, Math.round(r.box[3] + 10 * s));
+        int start = -1;
+        int left = 0;
+        int right = 0;
+        for (int y = Math.max(0, r.box[1]); y <= end; y++) {
+            int a = -1;
+            int b = -1;
+            if (y < end) {
+                for (int x = x0; x < x1; x++) {
+                    if (!lit(x, y)) continue;
+                    if (a < 0) a = x;
+                    b = x;
+                }
+            }
+            if (a >= 0) {
+                if (start < 0) {
+                    start = y;
+                    left = a;
+                    right = b;
+                }
+                left = Math.min(left, a);
+                right = Math.max(right, b);
+            } else if (start >= 0) {
+                int bw = right - left + 1;
+                int bh = y - start;
+                // A whole sign is about 105 x 105; anything else (an edge, another window) is not one.
+                if (bw > 80 * s && bw < 122 * s && bh > 80 * s && bh < 122 * s && r.extras.size() < MAX_EXTRAS) {
+                    double cx = (left + right + 1) / 2.0;
+                    double cy = (start + y) / 2.0;
+                    r.extraKinds.add(icon(cx, cy, Math.max(bw, bh) / 2.0));
+                    r.extras.add(pic(cx, cy, Math.max(bw, bh) / 2.0));
+                }
+                start = -1;
+            }
+        }
+    }
+
+    private final List<float[]> seen = new ArrayList<>();
+
+    /** The same unknown picture keeps the same number, wherever it turns up. */
+    private String unknown(double cx, double cy, double half) {
+        List<float[]> tries = new ArrayList<>();
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) tries.add(patch(cx + dx, cy + dy, half));
+        for (int k = 0; k < seen.size(); k++) {
+            for (float[] t : tries) if (diff(t, seen.get(k)) < 0.035) return "x" + k;
+        }
+        if (seen.size() >= 60) seen.clear();
+        seen.add(tries.get(4));
+        return "x" + (seen.size() - 1);
+    }
+
+    private static double diff(float[] a, float[] b) {
+        double sum = 0;
+        for (int i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+        return sum / a.length;
+    }
+
+    /** The picture as Vietmap drew it: area-averaged, with the bubble's 80 % opacity taken out. */
+    private int[] pic(double cx, double cy, double half) {
+        int n = Kinds.PIC;
+        int[] out = new int[n * n];
+        for (int j = 0; j < n; j++) {
+            for (int i = 0; i < n; i++) {
+                int ax = (int) Math.floor(cx - half + 2 * half * i / n);
+                int bx = Math.max(ax + 1, (int) Math.ceil(cx - half + 2 * half * (i + 1) / n));
+                int ay = (int) Math.floor(cy - half + 2 * half * j / n);
+                int by = Math.max(ay + 1, (int) Math.ceil(cy - half + 2 * half * (j + 1) / n));
+                int r = 0;
+                int g = 0;
+                int b = 0;
+                int k = 0;
+                for (int y = Math.max(0, ay); y < Math.min(h, by); y++) {
+                    for (int x = Math.max(0, ax); x < Math.min(w, bx); x++) {
+                        int c = px[y * w + x];
+                        r += c >> 16 & 255;
+                        g += c >> 8 & 255;
+                        b += c & 255;
+                        k++;
+                    }
+                }
+                if (k == 0) continue;
+                out[j * n + i] = 0xFF000000 | undo(r / k, BACK >> 16 & 255) << 16 | undo(g / k, BACK >> 8 & 255) << 8
+                        | undo(b / k, BACK & 255);
+            }
+        }
+        cutOut(out, n);
+        return out;
+    }
+
+    private static int undo(int value, int back) {
+        return Math.max(0, Math.min(255, (int) Math.round((value - 0.2 * back) / 0.8)));
+    }
+
+    /** Makes everything that touches the edge and has the corner's colour transparent. */
+    private static void cutOut(int[] p, int n) {
+        int corner = p[0];
+        int[] stack = new int[n * n * 4 + 4 * n];
+        int top = 0;
+        for (int i = 0; i < n; i++) {
+            stack[top++] = i;
+            stack[top++] = (n - 1) * n + i;
+            stack[top++] = i * n;
+            stack[top++] = i * n + n - 1;
+        }
+        while (top > 0) {
+            int at = stack[--top];
+            int c = p[at];
+            if (c == 0 || Math.abs((c >> 16 & 255) - (corner >> 16 & 255)) + Math.abs((c >> 8 & 255) - (corner >> 8 & 255))
+                    + Math.abs((c & 255) - (corner & 255)) > 42) continue;
+            p[at] = 0;
+            int x = at % n;
+            if (x > 0) stack[top++] = at - 1;
+            if (x < n - 1) stack[top++] = at + 1;
+            if (at >= n) stack[top++] = at - n;
+            if (at < n * (n - 1)) stack[top++] = at + n;
+        }
     }
 
     /** Posted limits are multiples of 5; anything else is a misread or a picture. */
@@ -177,7 +323,32 @@ final class Reader {
     }
 
     private String icon(double cx, double cy, double radius) {
-        double half = radius * 28 / 42;
+        String best = "";
+        double bestDiff = 9;
+        double[] diffs = new double[iconNames.size()];
+        java.util.Arrays.fill(diffs, 9);
+        // The middle of a cell is only known to a pixel or two.
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                float[] g = patch(cx + dx, cy + dy, radius * 28 / 42);
+                for (int k = 0; k < diffs.length; k++) diffs[k] = Math.min(diffs[k], diff(g, iconPixels.get(k)));
+            }
+        }
+        double second = 9;
+        for (int k = 0; k < diffs.length; k++) {
+            if (diffs[k] < bestDiff) {
+                second = bestDiff;
+                bestDiff = diffs[k];
+                best = iconNames.get(k);
+            } else {
+                second = Math.min(second, diffs[k]);
+            }
+        }
+        // The plain, red-light and speed cameras differ by 0.08 only, so a match has to be a close one.
+        return bestDiff < 0.06 && second - bestDiff > 0.015 ? best : unknown(cx, cy, radius * 28 / 42);
+    }
+
+    private float[] patch(double cx, double cy, double half) {
         float[] g = new float[IW * IW];
         for (int j = 0; j < IW; j++) {
             for (int i = 0; i < IW; i++) {
@@ -187,8 +358,8 @@ final class Reader {
                 int y1 = (int) Math.round(cy - half + 2 * half * (j + 1) / IW);
                 int sum = 0;
                 int n = 0;
-                for (int y = y0; y < y1; y++) {
-                    for (int x = x0; x < x1; x++) {
+                for (int y = Math.max(0, y0); y < Math.min(h, y1); y++) {
+                    for (int x = Math.max(0, x0); x < Math.min(w, x1); x++) {
                         sum += luma(px[y * w + x]);
                         n++;
                     }
@@ -196,17 +367,7 @@ final class Reader {
                 g[j * IW + i] = n == 0 ? 0 : sum / (float) n / 255f;
             }
         }
-        String best = "icon";
-        double bestDiff = 0.10;
-        for (int k = 0; k < iconNames.size(); k++) {
-            double sum = 0;
-            for (int i = 0; i < g.length; i++) sum += Math.abs(g[i] - iconPixels.get(k)[i]);
-            if (sum / g.length < bestDiff) {
-                bestDiff = sum / g.length;
-                best = iconNames.get(k);
-            }
-        }
-        return best;
+        return g;
     }
 
     /** Columns of ink become glyphs; each is matched against the templates. */
