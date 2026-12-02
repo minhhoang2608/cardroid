@@ -107,6 +107,7 @@ public final class MainActivity extends Activity {
         setting(page, "Tắt Vietmap khi ngắt xe", Hub.CLOSE, 0);
         link(page, "Thiết lập", "4 bước", SetupActivity.class);
         link(page, "Thử với số giả", "Mở", TestActivity.class);
+        link(page, "Chẩn đoán", "Mở", DiagActivity.class);
 
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {

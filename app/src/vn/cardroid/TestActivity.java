@@ -34,6 +34,14 @@ public final class TestActivity extends Activity {
         }
     };
 
+    /** Sample readings for the diagnostics page, one second apart. */
+    static void addFakeEntries(long now) {
+        DiagLog.APP.add(new DiagLog.Entry(now - 3000, "Giới hạn 60", null));
+        DiagLog.APP.add(new DiagLog.Entry(now - 2000, "Camera 300 m", null));
+        DiagLog.APP.add(new DiagLog.Entry(now - 1000, "?", "glyph không khớp"));
+        DiagLog.APP.add(new DiagLog.Entry(now, "Mất tín hiệu", "Mất tín hiệu"));
+    }
+
     private static void enable(android.widget.Button b, boolean yes) {
         if (b.isEnabled() == yes) return;
         b.setEnabled(yes);
@@ -50,6 +58,7 @@ public final class TestActivity extends Activity {
         on = Ui.button(this, "Bật thử", Ui.BLUE, 0xFFFFFFFF, 60, () -> {
             Hub.manual = false;
             Hub.paused = true;
+            addFakeEntries(System.currentTimeMillis());
             stopService(new Intent(this, AlertService.class));
             handler.postDelayed(() -> startForegroundService(new Intent(this, AlertService.class)), 600);
         });
