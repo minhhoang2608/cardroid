@@ -55,6 +55,8 @@ public final class AlertService extends Service {
 
     private static final int CARD = 1;
     private static final int KEEP_ALIVE = 2;
+    private static final int NOTE = 3;
+    private boolean noteShown;
     private static final long INTRO_MS = 12_000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -201,6 +203,11 @@ public final class AlertService extends Service {
         @Override
         public void run() {
             checkCar();
+            Shell.refresh();
+            boolean want = NoShizuku.note(noteShown, Hub.shizuku, Hub.car(AlertService.this) == 2);
+            if (want && !noteShown) notifications.notify(NOTE, shizukuNote(AlertService.this));
+            if (!want && noteShown) cancelNote(AlertService.this);
+            noteShown = want;
             if (live) {
                 // Never leave a blank patch on screen when nothing is reading it.
                 if (Hub.readerAlive()) patch.show();
@@ -233,6 +240,8 @@ public final class AlertService extends Service {
                 "Ô cảnh báo", NotificationManager.IMPORTANCE_LOW));
         notifications.createNotificationChannel(new NotificationChannel("service",
                 "Đang chạy", NotificationManager.IMPORTANCE_MIN));
+        notifications.createNotificationChannel(new NotificationChannel("shizuku",
+                "Nhắc bật Shizuku", NotificationManager.IMPORTANCE_DEFAULT));
         registerReceiver(carReceiver,
                 new IntentFilter("androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"),
                 Context.RECEIVER_EXPORTED);
@@ -409,6 +418,24 @@ public final class AlertService extends Service {
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < 5; i++) out.append(i < filled ? full : WHITE);
         return out.toString();
+    }
+
+    /** Plain reminder (no messaging style), so Android Auto does not put it on the car card. */
+    static Notification shizukuNote(Context context) {
+        Intent open = context.getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+        if (open == null) open = new Intent(context, SetupActivity.class);
+        return new Notification.Builder(context, "shizuku")
+                .setSmallIcon(R.drawable.icon)
+                .setContentTitle(NoShizuku.NOTE_TITLE)
+                .setContentText(NoShizuku.NOTE_BODY)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
+                .build();
+    }
+
+    static void cancelNote(Context context) {
+        context.getSystemService(NotificationManager.class).cancel(NOTE);
     }
 
     private Notification card(String channel, String title, String body, Bitmap avatar) {

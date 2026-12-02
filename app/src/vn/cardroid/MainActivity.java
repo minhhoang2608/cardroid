@@ -37,10 +37,8 @@ public final class MainActivity extends Activity {
             headline.setText(live ? AlertService.title : "Chưa chạy");
             detail.setText(live ? AlertService.body
                     : Hub.on(MainActivity.this, Hub.AUTO) ? "Tự bật khi nối Android Auto" : "Bật bằng nút bên dưới");
-            status.setText(!Hub.readerAlive() ? "Bộ đọc chưa chạy, xem mục Thiết lập"
-                    : !live ? "Bộ đọc sẵn sàng"
-                    : Hub.car(MainActivity.this) == 2 ? "Đang hiện trên xe, đọc từ bong bóng Vietmap"
-                    : "Đang đọc, chưa nối Android Auto");
+            Shell.refresh();
+            status.setText(NoShizuku.home(Hub.shizuku, Hub.readerAlive(), live, Hub.car(MainActivity.this) == 2));
             toggle.setText(want || AlertService.running ? "Tắt cảnh báo trên xe" : "Bật cảnh báo trên xe");
             handler.postDelayed(this, 500);
         }
