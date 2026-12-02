@@ -105,7 +105,7 @@ final class CellsTest {
         for (String speed : new String[] {"10", "40"}) {
             Check.test("cells golden: frame to board at " + speed, () -> {
                 fresh();
-                Check.eq("camera distance", r.cameraDistance, "223m");
+                Check.eq("camera distance", r.signDistance, "223m");
                 for (long t = 0; t <= 12; t++) {
                     cells.read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null,
                             Cells.number(speed), t * 1000);
