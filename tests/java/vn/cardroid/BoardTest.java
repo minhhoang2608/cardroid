@@ -123,5 +123,35 @@ final class BoardTest {
             Check.eq("reached: moving to in force is not stale", step(1000, 40), "nopass@;");
             Check.ok("not stale", !board.shown().get(0).stale);
         });
+
+        Check.test("board: stale cell is dimmed with a grey question mark", () -> {
+            fresh();
+            step(1000, 50, ahead("camera", 300), ahead("80", 500));
+            step(1000, 50, ahead("camera", 300), ahead("80", 500));
+            for (int i = 0; i < 12; i++) step(1000, 50, ahead("camera", 300), ahead("80", 500 - 20 * (i + 1)));
+            Board.Sign cam = board.shown().get(0);
+            Board.Sign other = board.shown().get(1);
+            Check.eq("STALE_ALPHA", Board.STALE_ALPHA, 128);
+            Check.eq("camera alpha", cam.alpha(), 128);
+            Check.eq("camera label", cam.label(), "?");
+            Check.eq("other alpha", other.alpha(), 255);
+            Check.eq("other label", other.label(), other.at);
+        });
+
+        Check.test("board: a stale cell recovers at once", () -> {
+            fresh();
+            for (int i = 0; i < 14; i++) step(1000, 50, ahead("camera", 300));
+            Check.eq("stale", board.shown().get(0).alpha(), 128);
+            step(1000, 50, ahead("camera", 250));
+            Check.eq("alpha", board.shown().get(0).alpha(), 255);
+            Check.eq("label", board.shown().get(0).label(), "250 m");
+        });
+
+        Check.test("board: signs in force are never dimmed", () -> {
+            fresh();
+            for (int i = 0; i < 30; i++) step(1000, 50, inForce("a"));
+            Check.eq("alpha", board.shown().get(0).alpha(), 255);
+            Check.eq("label", board.shown().get(0).label(), "");
+        });
     }
 }

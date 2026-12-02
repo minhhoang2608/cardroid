@@ -22,6 +22,9 @@ final class Board {
     /** Faster than this the car counts as driving. */
     static final int MOVING_KMH = 5;
 
+    /** A doubtful cell is drawn at half strength (of 255). */
+    static final int STALE_ALPHA = 128;
+
     static final class Sign {
         final String kind;
         int[] pic;
@@ -37,6 +40,16 @@ final class Board {
         private boolean matched;
         private long seenAt;
         private int seen;
+
+        /** How strong the cell is drawn: 255, or half when the distance is doubtful. */
+        int alpha() {
+            return stale ? STALE_ALPHA : 255;
+        }
+
+        /** The text under the picture: a question mark when the distance is doubtful. */
+        String label() {
+            return stale ? "?" : at;
+        }
 
         Sign(String kind, int[] pic, String at, int metres, boolean inForce) {
             this.kind = kind;

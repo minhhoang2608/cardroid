@@ -270,6 +270,9 @@ final class LiveAlert {
         // Twice, as signs in force are only believed the second time.
         board.update(signs, 1);
         board.update(signs, 2);
+        // One doubtful distance next to a normal one, to see how the slot draws it.
+        List<Board.Sign> shown = board.shown();
+        if (kinds.length == 2 && shown.size() > 1) shown.get(1).stale = true;
     }
 
     boolean checkStale(long age, long now) {

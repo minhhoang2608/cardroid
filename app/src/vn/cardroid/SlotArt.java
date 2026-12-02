@@ -20,6 +20,7 @@ final class SlotArt {
     private static final int CARD_OVER = 0xFF8E161C;
     private static final int RED = 0xFFD8232A;
     private static final int WHITE = 0xFFFFFFFF;
+    private static final int GREY = 0xFF6B7885;
     private static final int SOFT = 0xFFC3CED9;
     private static final int SOFT_OVER = 0xFFFFD9D6;
 
@@ -79,11 +80,15 @@ final class SlotArt {
                 icon(s.kind, s.pic, cx, top + ch * 0.49f, h * 0.185f);
                 continue;
             }
+            int layer = -1;
+            if (s.alpha() < 255) layer = c.saveLayerAlpha(cx - cw / 2, top, cx + cw / 2, top + ch, s.alpha());
             icon(s.kind, s.pic, cx, top + h * 0.15f, h * 0.145f);
+            String label = s.label();
             p.setTypeface(head);
             p.setTextSize(h * 0.17f);
-            float tw = Math.min(p.measureText(s.at), cw * 0.96f);
-            text(head, s.at, cx - tw / 2, top + h * 0.435f, h * 0.17f, cw * 0.96f, near(a, s));
+            float tw = Math.min(p.measureText(label), cw * 0.96f);
+            text(head, label, cx - tw / 2, top + h * 0.435f, h * 0.17f, cw * 0.96f, s.stale ? GREY : near(a, s));
+            if (layer >= 0) c.restoreToCount(layer);
         }
     }
 
@@ -151,7 +156,7 @@ final class SlotArt {
     private void sign(String value, float cx, float cy, float r, boolean lost) {
         p.setStyle(Paint.Style.FILL);
         boolean known = Kinds.number(value) && !lost;
-        p.setColor(known ? WHITE : 0xFF6B7885);
+        p.setColor(known ? WHITE : GREY);
         c.drawCircle(cx, cy, r, p);
         p.setColor(known ? RED : 0xFF26323F);
         c.drawCircle(cx, cy, r * 0.96f, p);
