@@ -47,6 +47,22 @@ final class LiveAlert {
     private final Slot first = new Slot();
     private final Slot second = new Slot();
     private int overCount;
+    private final Call.Gate gate = new Call.Gate();
+    private int call = Call.IDLE;
+
+    /** The phone call state. While a call is active, a frame that is not a fresh reading is "Mất tín hiệu" at once. */
+    void call(int state) {
+        call = state;
+    }
+
+    private void clearHeld() {
+        for (Field f : new Field[] {limitField, first.kind, first.distance, second.kind, second.distance}) {
+            f.value = "?";
+            f.good = Long.MIN_VALUE / 2;
+        }
+        first.pic = null;
+        second.pic = null;
+    }
 
     private static final class Field {
         String value = "?";
@@ -125,7 +141,12 @@ final class LiveAlert {
     /** Returns true when the card text or sign changed. */
     boolean update(Bundle data, long now) {
         String state = data.getString("state");
-        if (!"ok".equals(state)) {
+        boolean ok = "ok".equals(state);
+        if (gate.forceLost(call, ok, now)) {
+            clearHeld();
+            return lost("Mất tín hiệu", "Tự thử lại, hoặc mở Cardroid");
+        }
+        if (!ok) {
             // One bad frame (a toast, an animation) keeps the last values for a moment.
             if (now - lastOk < GRACE_MS) return false;
             if ("recovering".equals(state)) return lost("Đang kết nối lại", "Tự mở lại Vietmap");
@@ -233,8 +254,10 @@ final class LiveAlert {
         board.update(signs, 2);
     }
 
-    boolean checkStale(long age) {
-        if (age <= STALE_MS) return false;
+    boolean checkStale(long age, long now) {
+        boolean callLost = gate.tick(call, now);
+        if (age <= STALE_MS && !callLost) return false;
+        if (callLost) clearHeld();
         return lost("Mất tín hiệu", Hub.readerAlive() ? "Đang chờ bộ đọc" : "Bộ đọc trên điện thoại đã dừng");
     }
 
