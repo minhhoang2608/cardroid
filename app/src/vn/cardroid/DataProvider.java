@@ -58,6 +58,13 @@ public final class DataProvider extends ContentProvider {
         Hub.retry = false;
         out.putParcelable("patch", Patch.rect(getContext()));
         out.putBoolean("black", Hub.blackShown);
+        int call = Call.IDLE;
+        try {
+            call = Call.fromMode(getContext().getSystemService(android.media.AudioManager.class).getMode());
+        } catch (Exception e) {
+            // no reading: treat as no call
+        }
+        out.putInt("call", call);
         out.putBoolean("locked", Lock.locked(getContext()));
         out.putBoolean("close", Hub.on(getContext(), Hub.CLOSE));
         out.putBoolean("interactive", getContext().getSystemService(android.os.PowerManager.class).isInteractive());
