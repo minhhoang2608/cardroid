@@ -12,10 +12,24 @@ final class Diag {
     static final String TIME = "diagTime";
     static final String RESULT = "diagResult";
     static final String REASON = "diagReason";
+    /** Set once on the first tick after the reader (re)starts: the app clears its list. */
+    static final String START = "diagStart";
     static final String LOST = "Mất tín hiệu";
     static final long STALE_MS = 1_500;
 
     private Diag() {
+    }
+
+    /** The entry carried by a tick bundle, or null when the tick has none. */
+    static DiagLog.Entry entry(long timeMs, String result, String reason) {
+        if (result == null || result.isEmpty()) return null;
+        return new DiagLog.Entry(timeMs, result, reason);
+    }
+
+    /** Applies what a tick carried: a reader restart empties the list first, then the entry (if any) is added. */
+    static void apply(DiagLog log, boolean start, DiagLog.Entry e) {
+        if (start) log.clear();
+        log.receive(e);
     }
 
     private static boolean empty(String s) {

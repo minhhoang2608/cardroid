@@ -32,6 +32,19 @@ final class DiagLog {
         while (items.size() > CAP) items.removeLast();
     }
 
+    synchronized void clear() {
+        items.clear();
+    }
+
+    /** Adds an entry from the reader; null and a resend of the newest entry are ignored. */
+    synchronized boolean receive(Entry e) {
+        if (e == null) return false;
+        Entry n = items.peekFirst();
+        if (n != null && n.timeMs == e.timeMs && n.result.equals(e.result) && n.reason.equals(e.reason)) return false;
+        add(e);
+        return true;
+    }
+
     synchronized List<Entry> entries() {
         return new ArrayList<>(items);
     }
