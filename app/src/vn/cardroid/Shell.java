@@ -34,7 +34,11 @@ final class Shell {
         app = context.getApplicationContext();
         if (listening) return;
         listening = true;
-        Shizuku.addBinderReceivedListenerSticky(Shell::start);
+        Shizuku.addBinderReceivedListenerSticky(() -> {
+            Hub.shizuku = true;
+            start();
+        });
+        Shizuku.addBinderDeadListener(() -> Hub.shizuku = false);
         Shizuku.addRequestPermissionResultListener((code, result) -> start());
     }
 
@@ -44,6 +48,12 @@ final class Shell {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** Fallback for the listeners: reads the Shizuku state now. */
+    static boolean refresh() {
+        Hub.shizuku = up();
+        return Hub.shizuku;
     }
 
     static boolean allowed() {

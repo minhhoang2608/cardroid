@@ -26,6 +26,8 @@ final class Hub {
     static volatile long readerSeen = Long.MIN_VALUE / 2;
     static volatile String readerState = "none";
     static volatile boolean bubbleSeen;
+    /** Shizuku is running (set by the binder listeners in Shell). */
+    static volatile boolean shizuku;
     /** Our own picture has been on the dashboard since the car connected. */
     static volatile boolean drawn;
     /** BlackActivity is in front. */

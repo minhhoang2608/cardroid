@@ -55,6 +55,19 @@ final class LiveAlert {
         call = state;
     }
 
+    private boolean shizuku = true;
+
+    /** Whether Shizuku is running. When it is not, the card says so instead of any reading. */
+    void shizuku(boolean up) {
+        shizuku = up;
+    }
+
+    private boolean noShizuku() {
+        if (!NoShizuku.force(shizuku)) return false;
+        clearHeld();
+        return true;
+    }
+
     private void clearHeld() {
         for (Field f : new Field[] {limitField, first.kind, first.distance, second.kind, second.distance}) {
             f.value = "?";
@@ -135,6 +148,10 @@ final class LiveAlert {
             f.value = "?";
             f.good = Long.MIN_VALUE / 2;
         }
+        if (noShizuku()) {
+            lost(NoShizuku.TITLE, NoShizuku.BODY);
+            return;
+        }
         lost("Đang chờ dữ liệu", "Tự mở Vietmap trên điện thoại");
     }
 
@@ -142,6 +159,7 @@ final class LiveAlert {
     boolean update(Bundle data, long now) {
         String state = data.getString("state");
         boolean ok = "ok".equals(state);
+        if (noShizuku()) return lost(NoShizuku.TITLE, NoShizuku.BODY);
         if (gate.forceLost(call, ok, now)) {
             clearHeld();
             return lost("Mất tín hiệu", "Tự thử lại, hoặc mở Cardroid");
@@ -255,10 +273,12 @@ final class LiveAlert {
     }
 
     boolean checkStale(long age, long now) {
+        if (noShizuku()) return lost(NoShizuku.TITLE, NoShizuku.BODY);
         boolean callLost = gate.tick(call, now);
         if (age <= STALE_MS && !callLost) return false;
         if (callLost) clearHeld();
-        return lost("Mất tín hiệu", Hub.readerAlive() ? "Đang chờ bộ đọc" : "Bộ đọc trên điện thoại đã dừng");
+        String[] card = NoShizuku.card(shizuku, Hub.readerAlive());
+        return lost(card[0], card[1]);
     }
 
     private boolean lost(String t, String b) {
@@ -271,7 +291,7 @@ final class LiveAlert {
         mainKind = "";
         nextKind = "";
         mainMetres = -1;
-        board.clear();
+        NoShizuku.clear(board);
         return changed();
     }
 
