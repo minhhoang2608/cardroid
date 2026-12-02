@@ -1,0 +1,15 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (town and no overtaking)",
+  "frame": "synthetic-town-and-no-overtaking.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "town",
+    "signDistance": "85m",
+    "camera": "nopass",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}

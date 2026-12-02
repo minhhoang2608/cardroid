@@ -1,0 +1,12 @@
+{
+  "name": "cardroid-repo",
+  "private": true,
+  "description": "Repo-level tooling (formatting of the factory files). The Android app is built by app/build.sh without Gradle or npm.",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.1"
+  }
+}

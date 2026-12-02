@@ -1,0 +1,17 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (one sign in force)",
+  "frame": "synthetic-one-sign-in-force.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "90",
+    "signDistance": "85m",
+    "camera": "-",
+    "cameraDistance": "--",
+    "extras": [
+      "nopass"
+    ]
+  }
+}

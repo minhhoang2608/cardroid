@@ -1,0 +1,19 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (three signs in force one unknown)",
+  "frame": "synthetic-three-signs-in-force-one-unknown.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "toll",
+    "signDistance": "85m",
+    "camera": "turn_noLeftTurn",
+    "cameraDistance": "--",
+    "extras": [
+      "nopass",
+      "noparkstop",
+      "x0"
+    ]
+  }
+}

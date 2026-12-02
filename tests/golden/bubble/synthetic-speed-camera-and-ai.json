@@ -1,0 +1,15 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (speed camera and ai)",
+  "frame": "synthetic-speed-camera-and-ai.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "speedcam",
+    "signDistance": "85m",
+    "camera": "ai",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}

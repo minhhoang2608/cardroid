@@ -1,0 +1,15 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (unknown picture)",
+  "frame": "synthetic-unknown-picture.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "x0",
+    "signDistance": "85m",
+    "camera": "turn_noRightTurnUTurn",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}
