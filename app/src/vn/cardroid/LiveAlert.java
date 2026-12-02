@@ -185,7 +185,7 @@ final class LiveAlert {
             int[] p = data.getIntArray("extra" + i);
             if (p != null && p.length == Kinds.PIC * Kinds.PIC) signs.add(new Board.Sign(kinds[i], p, "", -1, true));
         }
-        board.update(signs, now);
+        board.update(signs, now, speed);
         if (over) {
             title = WARN + " Giảm tốc độ";
             body = join(main, main.isEmpty() ? "" : bar.isEmpty() ? next : bar, "Vượt giới hạn");
