@@ -61,7 +61,9 @@ final class Shell {
     static void start() {
         if (!allowed()) return;
         try {
-            int version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+            android.content.pm.PackageInfo info = app.getPackageManager().getPackageInfo(app.getPackageName(), 0);
+            int version = ReaderVersion.of(info.getLongVersionCode(), info.lastUpdateTime);
+            Log.i(AlertService.TAG, "reader version " + version);
             Shizuku.bindUserService(new Shizuku.UserServiceArgs(new ComponentName(app, ReaderService.class))
                     .daemon(true).processNameSuffix("reader").version(version), connection);
         } catch (Exception e) {
