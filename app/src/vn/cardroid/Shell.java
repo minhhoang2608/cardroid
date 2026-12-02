@@ -36,6 +36,7 @@ final class Shell {
         listening = true;
         Shizuku.addBinderReceivedListenerSticky(() -> {
             Hub.shizuku = true;
+            if (app != null) AlertService.cancelNote(app);
             start();
         });
         Shizuku.addBinderDeadListener(() -> Hub.shizuku = false);
