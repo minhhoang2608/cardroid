@@ -17,8 +17,12 @@ final class Board {
     /** Vietmap needs a moment to move a sign from the warnings to the signs in force. */
     private static final long MOVE_MS = 3_000;
     private static final long BLINK_MS = 1_500;
-    /** A distance that has not changed for this long while the car drives is probably frozen. */
-    static final long STALE_MS = 10_000;
+    /** A distance that has not changed for this long at normal speed is probably frozen. */
+    static final long STALE_MS = 5_000;
+    /** The same, while crawling (above MOVING_KMH, below FAST_KMH). */
+    static final long SLOW_STALE_MS = 10_000;
+    /** At this speed and above the short limit applies. */
+    static final int FAST_KMH = 15;
     /** Faster than this the car counts as driving. */
     static final int MOVING_KMH = 5;
 
@@ -87,6 +91,13 @@ final class Board {
         update(now, time, -1);
     }
 
+    /** How long a distance may stay unchanged at this speed before it is stale; -1 = never. */
+    static long staleAfter(int speed) {
+        if (speed >= FAST_KMH) return STALE_MS;
+        if (speed > MOVING_KMH) return SLOW_STALE_MS;
+        return -1;
+    }
+
     /** One reading: the warnings ahead, nearest first, then the signs in force. speed is -1 when unreadable. */
     void update(List<Sign> now, long time, int speed) {
         boolean driving = speed > MOVING_KMH;
@@ -142,7 +153,7 @@ final class Board {
         for (Sign s : signs) {
             // The seconds count only while the car drives.
             if (!driving) s.changedAt = time;
-            s.stale = !s.inForce && !s.moving && s.metres >= 0 && driving && time - s.changedAt > STALE_MS;
+            s.stale = !s.inForce && !s.moving && s.metres >= 0 && driving && time - s.changedAt > staleAfter(speed);
         }
         for (Sign n : fresh) {
             n.changedAt = time;
