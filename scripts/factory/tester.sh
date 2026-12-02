@@ -189,7 +189,7 @@ regression() {
   local bug
   bug="$(open_bug "Regression: $failed failing on main" "The Tester run on \`main\` (\`${GITHUB_SHA:0:7}\`) failed: $failed.
 
-Reproduce: re-run the failing job and read its log. Locally: `bash app/build.sh` and `bash tests/run.sh`.
+Reproduce: re-run the failing job and read its log. Locally: \`bash app/build.sh\` and \`bash tests/run.sh\`.
 
 ## Acceptance criteria
 - [ ] Tester run on \`main\` is green again.

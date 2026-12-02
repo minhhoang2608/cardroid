@@ -1,7 +1,7 @@
 name: Android setup
 description: >-
   JDK 17 plus the Android SDK packages app/build.sh needs (platforms;android-36, build-tools;36.0.0).
-  The Shizuku libraries are fetched from Maven Central by app/libs.sh (SHA-256 pinned).
+  The libraries are fetched by app/libs.sh (Shizuku from Maven Central, AndroidX from Google Maven, SHA-256 pinned).
   Exports JAVA_HOME, ANDROID_HOME, LIBS_DIR, BUILD_DIR and KEYS for app/build.sh and tests/run.sh.
 runs:
   using: composite

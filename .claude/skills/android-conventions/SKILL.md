@@ -8,7 +8,7 @@ description: How the Cardroid Android app is built and organised – plain SDK b
 ## Build
 
 - `bash app/build.sh` builds `cardroid.apk` with the SDK tools directly (aapt2, javac `--release 11`, d8, apksigner). No Gradle, no Kotlin, no AndroidX beyond `annotation`.
-- Libraries come from Maven Central through `app/libs.sh`, each pinned by version **and SHA-256** (Shizuku API 13.1.5 today). Adding one is an `area:infra` decision with its licence in `app/assets/licenses`.
+- Libraries come from Maven Central (Shizuku) and Google Maven (AndroidX) through `app/libs.sh`, each pinned by version **and SHA-256** (Shizuku API 13.1.5 today). Adding one is an `area:infra` decision with its licence in `app/assets/licenses`.
 - Environment: `ANDROID_HOME`, `JAVA_HOME`, `BUILD_DIR`, `LIBS_DIR`, `KEYS`. CI builds with a throwaway debug key. Release signing (`cardroid-release.p12`) is done by a human only; agents never touch keys.
 - `minSdkVersion` = `targetSdkVersion` = 36. Hidden APIs (capture, virtual displays, layers) are called by reflection and only work on Android 16.
 - Version: `versionCode` / `versionName` in `app/AndroidManifest.xml`; bumped by a human at release time, not in feature PRs.
