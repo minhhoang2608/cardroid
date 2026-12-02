@@ -74,7 +74,7 @@ final class Cells {
 
         /**
          * What the board gets: always the distance as Vietmap shows it. Whether it is doubtful is the board's
-         * rule (Board.STALE_MS), so the slot never shows the 1.0.1 "?" at full strength.
+         * rule (Board.staleAfter), so the slot never shows the 1.0.1 "?" at full strength.
          */
         Board.Sign sign() {
             int[] p = Kinds.drawn(kind.value) ? null : pic;

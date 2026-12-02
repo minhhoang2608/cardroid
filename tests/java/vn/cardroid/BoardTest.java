@@ -86,12 +86,20 @@ final class BoardTest {
             fresh();
             step(1000, 40, ahead("camera", 300), inForce("a"));
             step(1000, 40, ahead("camera", 300), inForce("a"));
-            Check.eq("10 s unchanged is not stale yet", step(9000, 40, ahead("camera", 300), inForce("a")), "camera@300 m;a@;");
+            Check.eq("5 s unchanged is not stale yet", step(4000, 40, ahead("camera", 300), inForce("a")), "camera@300 m;a@;");
             Check.eq("one ms later it is stale", step(1, 40, ahead("camera", 300), inForce("a")), "camera@300 m~;a@;");
             Check.ok("only the camera is stale", board.shown().get(0).stale && !board.shown().get(1).stale);
             Check.eq("a new number recovers at once", step(1000, 40, ahead("camera", 250), inForce("a")), "camera@250 m;a@;");
             for (int i = 0; i < 60; i++) step(1000, 40, ahead("camera", 250), inForce("a"));
             Check.ok("in force never stale", !board.shown().get(1).stale);
+        });
+
+        Check.test("board: stale distance while crawling takes 10 s", () -> {
+            fresh();
+            step(1000, 10, ahead("camera", 300));
+            Check.eq("9 s is fine", step(9000, 10, ahead("camera", 300)), "camera@300 m;");
+            Check.eq("10 s is fine", step(1000, 10, ahead("camera", 300)), "camera@300 m;");
+            Check.eq("then stale", step(1000, 10, ahead("camera", 300)), "camera@300 m~;");
         });
 
         Check.test("board: stale distance counts only while driving", () -> {
@@ -103,16 +111,16 @@ final class BoardTest {
             fresh();
             for (int i = 0; i < 30; i++) step(1000, 0, ahead("camera", 300));
             Check.eq("starts moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
-            step(8000, 40, ahead("camera", 300));
-            Check.eq("10 s of moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
+            step(3000, 40, ahead("camera", 300));
+            Check.eq("5 s of moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
             Check.eq("then stale", step(1000, 40, ahead("camera", 300)), "camera@300 m~;");
         });
 
         Check.test("board: stale and jumps, reaching", () -> {
             fresh();
             step(1000, 40, ahead("camera", 300));
-            step(6000, 40, ahead("camera", 300));
-            Check.eq("stale before", step(5000, 40, ahead("camera", 300)), "camera@300 m~;");
+            step(4000, 40, ahead("camera", 300));
+            Check.eq("stale before", step(2000, 40, ahead("camera", 300)), "camera@300 m~;");
             Check.eq("a jump back is a changed number: not stale", step(1000, 40, ahead("camera", 320)), "camera@320 m;");
             Check.eq("a jump of more than 150 m is a new sign, not stale",
                     step(1000, 40, ahead("camera", 900)), "camera@320 m;camera@900 m;");
