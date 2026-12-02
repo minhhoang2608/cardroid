@@ -50,9 +50,11 @@ public final class Check {
             ReaderVersionTest.run();
             NoShizukuTest.run();
             DiagLogTest.run();
+            CellsTest.run();
         }
         if (suite.equals("golden") || suite.equals("all")) {
             ReaderGoldenTest.run(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
+            CellsTest.runGolden(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
         }
         for (String f : failures) System.out.println("FAIL " + f);
         System.out.println(passed + " checks passed, " + failures.size() + " failed (" + suite + ")");
