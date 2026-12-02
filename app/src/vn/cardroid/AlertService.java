@@ -59,6 +59,7 @@ public final class AlertService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private NotificationManager notifications;
+    private android.media.AudioManager audio;
     private long introUntil;
     private int introPosts;
     private long messageTime;
@@ -139,8 +140,18 @@ public final class AlertService extends Service {
         return SystemClock.elapsedRealtime() - Hub.readerSeen > 20_000;
     }
 
+    /** The phone call state from the audio mode (no permission needed); no call if it cannot be read. */
+    private int callState() {
+        try {
+            return Call.fromMode(audio.getMode());
+        } catch (RuntimeException e) {
+            return Call.IDLE;
+        }
+    }
+
     private void read(android.os.Bundle data) {
         if (!live) return;
+        alert.call(callState());
         lastData = SystemClock.elapsedRealtime();
         boolean seen = "ok".equals(data.getString("state"));
         if (!seen) bubbleAnew = true;
@@ -211,6 +222,7 @@ public final class AlertService extends Service {
         super.onCreate();
         instance = this;
         notifications = getSystemService(NotificationManager.class);
+        audio = getSystemService(android.media.AudioManager.class);
         patch = new Patch(this);
         guard = new Guard(this);
         notifications.createNotificationChannel(new NotificationChannel("intro",
@@ -311,7 +323,9 @@ public final class AlertService extends Service {
     private void publish() {
         if (live) {
             alert.settings(this);
-            if (alert.checkStale(SystemClock.elapsedRealtime() - lastData)) changed(null);
+            alert.call(callState());
+            long now = SystemClock.elapsedRealtime();
+            if (alert.checkStale(now - lastData, now)) changed(null);
         }
         if (!useCard()) {
             if (posted) notifications.cancel(CARD);
