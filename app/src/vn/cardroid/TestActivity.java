@@ -36,10 +36,10 @@ public final class TestActivity extends Activity {
 
     /** Sample readings for the diagnostics page, one second apart. */
     static void addFakeEntries(long now) {
-        DiagLog.APP.add(new DiagLog.Entry(now - 3000, "Giới hạn 60", null));
-        DiagLog.APP.add(new DiagLog.Entry(now - 2000, "Camera 300 m", null));
-        DiagLog.APP.add(new DiagLog.Entry(now - 1000, "?", "glyph không khớp"));
-        DiagLog.APP.add(new DiagLog.Entry(now, "Mất tín hiệu", "Mất tín hiệu"));
+        Diag.apply(DiagLog.APP, false, Diag.entry(now - 3000, "Giới hạn 60", ""));
+        Diag.apply(DiagLog.APP, false, Diag.entry(now - 2000, "Camera 300 m", ""));
+        Diag.apply(DiagLog.APP, false, Diag.entry(now - 1000, "?", "glyph không khớp"));
+        Diag.apply(DiagLog.APP, false, Diag.entry(now, Diag.LOST, Diag.LOST));
     }
 
     private static void enable(android.widget.Button b, boolean yes) {

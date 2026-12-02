@@ -33,6 +33,10 @@ public final class DataProvider extends ContentProvider {
             Hub.readerState = data.getString("state", "none");
             if ("ok".equals(Hub.readerState)) Hub.bubbleSeen = true;
         }
+        if (data != null) {
+            Diag.apply(DiagLog.APP, data.getBoolean(Diag.START), Diag.entry(data.getLong(Diag.TIME, 0),
+                    data.getString(Diag.RESULT), data.getString(Diag.REASON)));
+        }
         AlertService service = AlertService.instance;
         Bitmap art = null;
         boolean answered = true;

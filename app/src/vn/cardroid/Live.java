@@ -171,6 +171,8 @@ public final class Live {
 
     private static final Diag.Tracker tracker = new Diag.Tracker();
     private static DiagLog.Entry pending;
+    /** True until the app has answered the first tick after a start, so it clears its diagnostics list. */
+    private static boolean freshStart;
     private static boolean lastEdge;
     private static Reader.Result last;
     private static String lastState;
@@ -274,6 +276,7 @@ public final class Live {
                 lastKey = "";
                 tracker.reset();
                 pending = null;
+                freshStart = true;
                 patch = order.getParcelable("patch");
                 overlay = order.getBoolean("overlay");
                 log("start, car=" + order.getInt("car"));
@@ -310,7 +313,7 @@ public final class Live {
             String key = state + lastEdge + (r == null ? "" : r);
             DiagLog.Entry entry = tracker.next(now, state, r);
             if (entry != null) pending = entry;
-            if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null) {
+            if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null || freshStart) {
                 Bundle data = new Bundle();
                 data.putString("state", recovering && !state.equals("ok") ? "recovering" : state);
                 data.putLong("seen", now);
@@ -329,6 +332,7 @@ public final class Live {
                     data.putStringArray("extraKinds", r.extraKinds.toArray(new String[0]));
                     for (int i = 0; i < r.extras.size(); i++) data.putIntArray("extra" + i, r.extras.get(i));
                 }
+                if (freshStart) data.putBoolean(Diag.START, true);
                 if (pending != null) {
                     data.putLong(Diag.TIME, pending.timeMs);
                     data.putString(Diag.RESULT, pending.result);
@@ -336,7 +340,10 @@ public final class Live {
                 }
                 order = exchange(data);
                 // Kept until the app has answered, so an entry is not lost while it is busy.
-                if (order != null && order.getBoolean("answered")) pending = null;
+                if (order != null && order.getBoolean("answered")) {
+                    pending = null;
+                    freshStart = false;
+                }
                 lastKey = key;
                 lastSent = now;
             }
