@@ -7,10 +7,7 @@ import java.util.List;
 
 /** Turns bubble readings into card text. Speed is never shown; it only turns the sign red. */
 final class LiveAlert {
-    /** A single unreadable frame keeps the previous value this long before it becomes unknown. */
-    private static final long HOLD_MS = 2_000;
     private static final long STALE_MS = 3_000;
-    private static final long FROZEN_MS = 5_000;
 
     String title = "";
     String body = "";
@@ -42,10 +39,8 @@ final class LiveAlert {
     private static final long GRACE_MS = 1_500;
     private long lastOk = Long.MIN_VALUE / 2;
     private String shown = "";
-    private final Field limitField = new Field();
-    /** The two lower cells hold the next two warnings of any kind, nearest first. */
-    private final Slot first = new Slot();
-    private final Slot second = new Slot();
+    private final Cells.Field limitField = new Cells.Field();
+    private final Cells cells = new Cells();
     private int overCount;
     private final Call.Gate gate = new Call.Gate();
     private int call = Call.IDLE;
@@ -69,74 +64,9 @@ final class LiveAlert {
     }
 
     private void clearHeld() {
-        for (Field f : new Field[] {limitField, first.kind, first.distance, second.kind, second.distance}) {
-            f.value = "?";
-            f.good = Long.MIN_VALUE / 2;
-        }
-        first.pic = null;
-        second.pic = null;
-    }
-
-    private static final class Field {
-        String value = "?";
-        long good = Long.MIN_VALUE / 2;
-
-        String set(String next, long now) {
-            boolean readable = next != null && !next.isEmpty() && next.indexOf('?') < 0;
-            if (readable) {
-                value = next;
-                good = now;
-            } else if (now - good > HOLD_MS) {
-                value = "?";
-            }
-            return value;
-        }
-    }
-
-    private static final class Slot {
-        final Field kind = new Field();
-        final Field distance = new Field();
-        int[] pic;
-        private String lastDistance = "";
-        private long changedAt;
-        private boolean frozen;
-        String at = "";
-
-        /** Text such as "camera 120 m", or "" when there is nothing (or the bubble left an old value). */
-        String read(String k, String d, int[] picture, int speed, long now) {
-            kind.set(k, now);
-            if (picture != null) pic = picture;
-            else if (Kinds.drawn(kind.value)) pic = null;
-            distance.set(d, now);
-            if (!distance.value.equals(lastDistance) || speed < 15) {
-                lastDistance = distance.value;
-                changedAt = now;
-            }
-            // Vietmap was seen leaving the distance frozen after a warning was passed.
-            if ("-".equals(kind.value)) return "";
-            // Never claim the road is clear: keep the warning, without a number that may be wrong.
-            frozen = now - changedAt > FROZEN_MS;
-            at = frozen ? "chưa rõ" : LiveAlert.distance(distance.value);
-            if (number(kind.value) >= 0) return RING + " " + kind.value + ": " + at;
-            if ("camera".equals(kind.value)) return CAM + " " + at;
-            if ("ai".equals(kind.value)) return CAM + " AI " + at;
-            if (Kinds.camera(kind.value)) return CAM + " " + Kinds.name(kind.value).substring(7) + " " + at;
-            return WARN + " " + at;
-        }
-
-        /** Unreadable for a while: Vietmap shows something, we do not know what. */
-        Board.Sign sign() {
-            int[] p = Kinds.drawn(kind.value) ? null : pic;
-            return new Board.Sign(kind.value, p, frozen ? "?" : at, metres(), false);
-        }
-
-        int metres() {
-            return frozen ? -1 : LiveAlert.metres(LiveAlert.distance(distance.value));
-        }
-
-        boolean camera() {
-            return Kinds.camera(kind.value);
-        }
+        limitField.clear();
+        cells.clear();
+        cells.clearPics();
     }
 
     void reset() {
@@ -144,10 +74,8 @@ final class LiveAlert {
         overCount = 0;
         limit = "?";
         over = false;
-        for (Field f : new Field[] {limitField, first.kind, first.distance, second.kind, second.distance}) {
-            f.value = "?";
-            f.good = Long.MIN_VALUE / 2;
-        }
+        limitField.clear();
+        cells.clear();
         if (noShizuku()) {
             lost(NoShizuku.TITLE, NoShizuku.BODY);
             return;
@@ -174,16 +102,22 @@ final class LiveAlert {
         lastOk = now;
         lost = false;
         String l = limitField.set(data.getString("limit"), now);
-        limit = number(l) >= 0 ? l : "?";
-        int speed = number(data.getString("speed"));
+        limit = Cells.number(l) >= 0 ? l : "?";
+        int speed = Cells.number(data.getString("speed"));
         // Vietmap turns the bubble red over the limit. Two readings in a row, so one frame cannot raise it.
         overCount = data.getBoolean("red") ? Math.min(2, overCount + 1) : 0;
         over = showOver && overCount >= 2;
-        String a = first.read(data.getString("sign"), data.getString("signDistance"),
-                data.getIntArray("signPic"), speed, now);
-        String b = second.read(data.getString("camera"), data.getString("cameraDistance"),
-                data.getIntArray("cameraPic"), speed, now);
-        Slot near = a.isEmpty() ? second : first;
+        String[] kinds = data.getStringArray("extraKinds");
+        int[][] extras = new int[kinds == null ? 0 : kinds.length][];
+        for (int i = 0; i < extras.length; i++) extras[i] = data.getIntArray("extra" + i);
+        cells.read(board, data.getString("sign"), data.getString("signDistance"), data.getIntArray("signPic"),
+                data.getString("camera"), data.getString("cameraDistance"), data.getIntArray("cameraPic"),
+                kinds, extras, speed, now);
+        String a = cells.a;
+        String b = cells.b;
+        Cells.Slot first = cells.first;
+        Cells.Slot second = cells.second;
+        Cells.Slot near = a.isEmpty() ? second : first;
         boolean two = !a.isEmpty() && !b.isEmpty();
         String main = a.isEmpty() ? b : a;
         String next = a.isEmpty() ? "" : b;
@@ -195,17 +129,8 @@ final class LiveAlert {
         mainMetres = metres;
         nextKind = two ? second.kind.value : "";
         nextDistance = two ? second.at : "";
-        List<Board.Sign> signs = new ArrayList<>();
-        if (!a.isEmpty()) signs.add(first.sign());
-        if (!b.isEmpty()) signs.add(second.sign());
-        String[] kinds = data.getStringArray("extraKinds");
-        for (int i = 0; kinds != null && i < kinds.length; i++) {
-            int[] p = data.getIntArray("extra" + i);
-            if (p != null && p.length == Kinds.PIC * Kinds.PIC) signs.add(new Board.Sign(kinds[i], p, "", -1, true));
-        }
-        board.update(signs, now, speed);
         if (over) {
-            title = WARN + " Giảm tốc độ";
+            title = Cells.WARN + " Giảm tốc độ";
             body = join(main, main.isEmpty() ? "" : bar.isEmpty() ? next : bar, "Vượt giới hạn");
         } else if (!main.isEmpty()) {
             title = main;
@@ -310,32 +235,7 @@ final class LiveAlert {
         return s.isEmpty() ? fallback : s;
     }
 
-    private static int number(String s) {
-        if (s == null || s.isEmpty() || s.length() > 3) return -1;
-        for (int i = 0; i < s.length(); i++) if (s.charAt(i) < '0' || s.charAt(i) > '9') return -1;
-        return Integer.parseInt(s);
-    }
-
-    /** Exactly what Vietmap shows. */
-    private static String distance(String raw) {
-        int m = raw.endsWith("km") ? -1 : raw.endsWith("m") ? number(raw.substring(0, raw.length() - 1)) : -1;
-        if (m >= 0) return m + " m";
-        if (raw.matches("[0-9]+([.,][0-9]+)?km")) return raw.replace("km", " km");
-        return "?";
-    }
-
-    private static int metres(String shownDistance) {
-        if (shownDistance.endsWith(" km")) {
-            return Math.round(Float.parseFloat(shownDistance.replace(" km", "").replace(',', '.')) * 1000);
-        }
-        return shownDistance.endsWith(" m") ? number(shownDistance.substring(0, shownDistance.length() - 2)) : -1;
-    }
-
     private static String bar(int metres) {
         return AlertService.bar(metres);
     }
-
-    private static final String CAM = new String(Character.toChars(0x1F4F7));
-    private static final String RING = new String(Character.toChars(0x2B55));
-    private static final String WARN = new String(Character.toChars(0x26A0)) + (char) 0xFE0F;
 }
