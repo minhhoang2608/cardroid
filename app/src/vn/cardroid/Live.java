@@ -36,6 +36,7 @@ public final class Live {
     private static volatile boolean recovering;
     private static long nextRecover;
     private static int attempts;
+    private static final Call.Back callBack = new Call.Back();
 
     private static void connect() throws Exception {
         if (activityManager == null) {
@@ -267,6 +268,7 @@ public final class Live {
                 attempts = 0;
                 badSince = 0;
                 nextRecover = 0;
+                callBack.reset();
                 lastKey = "";
                 patch = order.getParcelable("patch");
                 overlay = order.getBoolean("overlay");
@@ -332,6 +334,14 @@ public final class Live {
                 interactive = order.getBoolean("interactive");
                 black = order.getBoolean("black");
                 locked = order.getBoolean("locked");
+                if (order.getBoolean("want")
+                        && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
+                    // A call just ended and the dim screen is gone: bring it back without reopening Vietmap.
+                    attempts = 0;
+                    badSince = now;
+                    nextRecover = now + 6_000;
+                    recover("call ended", false, true);
+                }
                 if (!order.getBoolean("want")) {
                     active = false;
                     boolean gone = order.getInt("car") != 2;

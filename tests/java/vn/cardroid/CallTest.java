@@ -51,5 +51,43 @@ final class CallTest {
             }
             Check.ok("then a bad frame is lost", g.forceLost(Call.IN_CALL, false, 10_500));
         });
+        Check.test("backRelaunchesWhenCallEnds", () -> {
+            Call.Back b = new Call.Back();
+            Check.ok("idle+black", !b.relaunch(Call.IDLE, true, true, false));
+            Check.ok("ringing+black", !b.relaunch(Call.RINGING, true, true, false));
+            Check.ok("in call, screen gone", !b.relaunch(Call.IN_CALL, true, false, false));
+            Check.ok("first idle update fires", b.relaunch(Call.IDLE, true, false, false));
+            Check.ok("only once", !b.relaunch(Call.IDLE, true, false, false));
+        });
+        Check.test("backWaitsWhileBusy", () -> {
+            Call.Back b = new Call.Back();
+            b.relaunch(Call.IDLE, true, true, false);
+            b.relaunch(Call.IN_CALL, true, false, false);
+            Check.ok("busy at call end", !b.relaunch(Call.IDLE, true, false, true));
+            Check.ok("fires on the next update", b.relaunch(Call.IDLE, true, false, false));
+        });
+        Check.test("backNotWithoutCar", () -> {
+            Call.Back b = new Call.Back();
+            b.relaunch(Call.IDLE, true, true, false);
+            b.relaunch(Call.IN_CALL, true, false, false);
+            Check.ok("car gone at call end", !b.relaunch(Call.IDLE, false, false, false));
+            Check.ok("car back later, disarmed", !b.relaunch(Call.IDLE, true, false, false));
+        });
+        Check.test("backNoDuplicate", () -> {
+            Call.Back b = new Call.Back();
+            b.relaunch(Call.IDLE, true, true, false);
+            b.relaunch(Call.IN_CALL, true, true, false);
+            Check.ok("already in front", !b.relaunch(Call.IDLE, true, true, false));
+            Call.Back c = new Call.Back();
+            c.relaunch(Call.IDLE, true, false, false);
+            c.relaunch(Call.IN_CALL, true, false, false);
+            Check.ok("dim screen was not in front", !c.relaunch(Call.IDLE, true, false, false));
+            Call.Back d = new Call.Back();
+            d.relaunch(Call.IDLE, true, true, false);
+            d.relaunch(Call.IN_CALL, true, false, false);
+            Check.ok("fires", d.relaunch(Call.IDLE, true, false, false));
+            Check.ok("repeat idle updates", !d.relaunch(Call.IDLE, true, false, false));
+            Check.ok("repeat idle updates 2", !d.relaunch(Call.IDLE, true, false, false));
+        });
     }
 }

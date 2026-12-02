@@ -22,6 +22,40 @@ final class Call {
         return IDLE;
     }
 
+    /**
+     * Decides when the dim screen must come back after a call. Armed when a call starts while the dim
+     * screen was in front; fires once, on the first idle update after the call.
+     */
+    static final class Back {
+        private boolean wasBlack;
+        private boolean armed;
+        private boolean wasIdle = true;
+
+        /** Called with every order. True once, when the dim screen has to be opened again. */
+        boolean relaunch(int call, boolean car, boolean black, boolean busy) {
+            if (call != IDLE) {
+                if (wasIdle && wasBlack) armed = true;
+                wasIdle = false;
+                return false;
+            }
+            wasIdle = true;
+            if (!armed) {
+                wasBlack = black;
+                return false;
+            }
+            if (busy) return false;
+            armed = false;
+            wasBlack = black;
+            return car && !black;
+        }
+
+        void reset() {
+            wasBlack = false;
+            armed = false;
+            wasIdle = true;
+        }
+    }
+
     /** Decides when a call forces "Mất tín hiệu". The caller passes the clock in. */
     static final class Gate {
         private long lastOk = Long.MIN_VALUE / 2;
