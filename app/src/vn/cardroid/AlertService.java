@@ -134,6 +134,7 @@ public final class AlertService extends Service {
 
     /** The notification card is only the fallback for when our own picture cannot be drawn. */
     private boolean useCard() {
+        if (live && NoShizuku.cardNow(Hub.shizuku, Hub.car(this) == 2)) return true;
         if (!Hub.on(this, Hub.ART)) return true;
         if (Hub.car(this) != 2) return false;
         if (Hub.readerAlive()) return !Hub.drawn && SystemClock.elapsedRealtime() > waitUntil;
@@ -152,6 +153,7 @@ public final class AlertService extends Service {
     private void read(android.os.Bundle data) {
         if (!live) return;
         alert.call(callState());
+        alert.shizuku(Hub.shizuku);
         lastData = SystemClock.elapsedRealtime();
         boolean seen = "ok".equals(data.getString("state"));
         if (!seen) bubbleAnew = true;
@@ -267,6 +269,8 @@ public final class AlertService extends Service {
             live = LIVE.equals(action);
             lastData = 0;
             alert.settings(this);
+            Shell.refresh();
+            alert.shizuku(Hub.shizuku);
             alert.reset();
             showingLive = live;
             posted = false;
@@ -324,6 +328,8 @@ public final class AlertService extends Service {
         if (live) {
             alert.settings(this);
             alert.call(callState());
+            Shell.refresh();
+            alert.shizuku(Hub.shizuku);
             long now = SystemClock.elapsedRealtime();
             if (alert.checkStale(now - lastData, now)) changed(null);
         }
@@ -334,7 +340,8 @@ public final class AlertService extends Service {
         }
         if (!posted) {
             posted = true;
-            beginIntro();
+            // The Shizuku card needs no "Cardroid đã bật" popup with a made-up 60.
+            if (!(live && NoShizuku.cardNow(Hub.shizuku, Hub.car(this) == 2))) beginIntro();
         }
         boolean intro = SystemClock.elapsedRealtime() < introUntil;
         if (intro) {
