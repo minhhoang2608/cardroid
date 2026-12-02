@@ -25,6 +25,12 @@ final class BoardTest {
         return board.key();
     }
 
+    private static String step(long dt, int speed, Board.Sign... signs) {
+        now += dt;
+        board.update(Arrays.asList(signs), now, speed);
+        return board.key();
+    }
+
     private static void fresh() {
         board = new Board();
         now = 0;
@@ -74,6 +80,48 @@ final class BoardTest {
                     "camera@260 m;60@460 m;a@;b@;");
             Check.ok("a jump back is a new camera, not the old one",
                     step(1000, ahead("camera", 900), ahead("60", 440)).startsWith("camera@260 m;60@440 m;"));
+        });
+
+        Check.test("board: stale distance", () -> {
+            fresh();
+            step(1000, 40, ahead("camera", 300), inForce("a"));
+            step(1000, 40, ahead("camera", 300), inForce("a"));
+            Check.eq("10 s unchanged is not stale yet", step(9000, 40, ahead("camera", 300), inForce("a")), "camera@300 m;a@;");
+            Check.eq("one ms later it is stale", step(1, 40, ahead("camera", 300), inForce("a")), "camera@300 m~;a@;");
+            Check.ok("only the camera is stale", board.shown().get(0).stale && !board.shown().get(1).stale);
+            Check.eq("a new number recovers at once", step(1000, 40, ahead("camera", 250), inForce("a")), "camera@250 m;a@;");
+            for (int i = 0; i < 60; i++) step(1000, 40, ahead("camera", 250), inForce("a"));
+            Check.ok("in force never stale", !board.shown().get(1).stale);
+        });
+
+        Check.test("board: stale distance counts only while driving", () -> {
+            for (int speed : new int[] {0, 5, -1}) {
+                fresh();
+                for (int i = 0; i < 30; i++) step(1000, speed, ahead("camera", 300));
+                Check.eq("never stale at speed " + speed, board.key(), "camera@300 m;");
+            }
+            fresh();
+            for (int i = 0; i < 30; i++) step(1000, 0, ahead("camera", 300));
+            Check.eq("starts moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
+            step(8000, 40, ahead("camera", 300));
+            Check.eq("10 s of moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
+            Check.eq("then stale", step(1000, 40, ahead("camera", 300)), "camera@300 m~;");
+        });
+
+        Check.test("board: stale and jumps, reaching", () -> {
+            fresh();
+            step(1000, 40, ahead("camera", 300));
+            step(6000, 40, ahead("camera", 300));
+            Check.eq("stale before", step(5000, 40, ahead("camera", 300)), "camera@300 m~;");
+            Check.eq("a jump back is a changed number: not stale", step(1000, 40, ahead("camera", 320)), "camera@320 m;");
+            Check.eq("a jump of more than 150 m is a new sign, not stale",
+                    step(1000, 40, ahead("camera", 900)), "camera@320 m;camera@900 m;");
+            fresh();
+            step(1000, 40, ahead("nopass", 100));
+            step(1000, 40, ahead("nopass", 100));
+            step(1000, 40, ahead("nopass", 80));
+            Check.eq("reached: moving to in force is not stale", step(1000, 40), "nopass@;");
+            Check.ok("not stale", !board.shown().get(0).stale);
         });
     }
 }

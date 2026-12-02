@@ -17,6 +17,10 @@ final class Board {
     /** Vietmap needs a moment to move a sign from the warnings to the signs in force. */
     private static final long MOVE_MS = 3_000;
     private static final long BLINK_MS = 1_500;
+    /** A distance that has not changed for this long while the car drives is probably frozen. */
+    static final long STALE_MS = 10_000;
+    /** Faster than this the car counts as driving. */
+    static final int MOVING_KMH = 5;
 
     static final class Sign {
         final String kind;
@@ -26,7 +30,10 @@ final class Board {
         /** -1 when unknown. */
         int metres;
         boolean inForce;
+        /** The distance has not changed for too long while driving: draw it as doubtful. */
+        boolean stale;
         private boolean moving;
+        private long changedAt;
         private boolean matched;
         private long seenAt;
         private int seen;
@@ -59,12 +66,17 @@ final class Board {
 
     String key() {
         StringBuilder b = new StringBuilder();
-        for (Sign s : shown()) b.append(s.kind).append('@').append(s.at).append(s.pic == null ? ';' : '!');
+        for (Sign s : shown()) b.append(s.kind).append('@').append(s.at).append(s.stale ? "~" : "").append(s.pic == null ? ';' : '!');
         return b.toString();
     }
 
-    /** One reading: the warnings ahead, nearest first, then the signs in force. */
     void update(List<Sign> now, long time) {
+        update(now, time, -1);
+    }
+
+    /** One reading: the warnings ahead, nearest first, then the signs in force. speed is -1 when unreadable. */
+    void update(List<Sign> now, long time, int speed) {
+        boolean driving = speed > MOVING_KMH;
         for (Sign s : signs) s.matched = false;
         List<Sign> fresh = new ArrayList<>();
         for (Sign n : now) {
@@ -114,7 +126,13 @@ final class Board {
             boolean passed = !s.inForce && !s.moving && s.metres >= 0 && s.metres <= NEAR;
             if (passed || gone > (s.moving ? MOVE_MS : BLINK_MS)) signs.remove(i);
         }
+        for (Sign s : signs) {
+            // The seconds count only while the car drives.
+            if (!driving) s.changedAt = time;
+            s.stale = !s.inForce && !s.moving && s.metres >= 0 && driving && time - s.changedAt > STALE_MS;
+        }
         for (Sign n : fresh) {
+            n.changedAt = time;
             n.seenAt = time;
             n.seen = 1;
             n.matched = true;
@@ -126,6 +144,7 @@ final class Board {
         s.matched = true;
         s.seen++;
         s.seenAt = time;
+        if (n.metres != s.metres) s.changedAt = time;
         s.at = n.at;
         s.metres = n.metres;
         if (n.pic != null) s.pic = n.pic;
