@@ -169,6 +169,8 @@ public final class Live {
         return true;
     }
 
+    private static final Diag.Tracker tracker = new Diag.Tracker();
+    private static DiagLog.Entry pending;
     private static boolean lastEdge;
     private static Reader.Result last;
     private static String lastState;
@@ -270,6 +272,8 @@ public final class Live {
                 nextRecover = 0;
                 callBack.reset();
                 lastKey = "";
+                tracker.reset();
+                pending = null;
                 patch = order.getParcelable("patch");
                 overlay = order.getBoolean("overlay");
                 log("start, car=" + order.getInt("car"));
@@ -304,7 +308,9 @@ public final class Live {
             Bundle order = null;
             boolean asked = false;
             String key = state + lastEdge + (r == null ? "" : r);
-            if (!key.equals(lastKey) || now - lastSent >= 1_000) {
+            DiagLog.Entry entry = tracker.next(now, state, r);
+            if (entry != null) pending = entry;
+            if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null) {
                 Bundle data = new Bundle();
                 data.putString("state", recovering && !state.equals("ok") ? "recovering" : state);
                 data.putLong("seen", now);
@@ -323,7 +329,14 @@ public final class Live {
                     data.putStringArray("extraKinds", r.extraKinds.toArray(new String[0]));
                     for (int i = 0; i < r.extras.size(); i++) data.putIntArray("extra" + i, r.extras.get(i));
                 }
+                if (pending != null) {
+                    data.putLong(Diag.TIME, pending.timeMs);
+                    data.putString(Diag.RESULT, pending.result);
+                    data.putString(Diag.REASON, pending.reason);
+                }
                 order = exchange(data);
+                // Kept until the app has answered, so an entry is not lost while it is busy.
+                if (order != null && order.getBoolean("answered")) pending = null;
                 lastKey = key;
                 lastSent = now;
             }
