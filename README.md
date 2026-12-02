@@ -22,7 +22,7 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 
 - Ô 2 hàng 3 cột giống bong bóng Vietmap: biển giới hạn ở cột đầu, bốn ô còn lại cho camera và biển phía trước kèm số mét. Cả ô chuyển đỏ khi quá tốc độ.
 - Biển phụ đang có hiệu lực (như cấm vượt) ở lại tới khi Vietmap bỏ đi.
-- Có hình riêng cho camera đèn đỏ và camera tốc độ; camera AI hiện như camera thường. Biển chưa có hình riêng thì dùng đúng hình trong bong bóng.
+- Có hình riêng cho camera đèn đỏ, camera tốc độ và camera AI (dấu AI xanh ở góc). Biển chưa có hình riêng thì dùng đúng hình trong bong bóng.
 - Nối Android Auto thì tự mở Vietmap và chạy. Ngắt hẳn thì tắt Vietmap và tắt màn hình.
 - Mất bong bóng, bộ đọc dừng hay lỡ bấm nút nguồn thì tự khôi phục. Mở biểu tượng Cardroid trên xe để chạy lại ngay.
 - Màn hình điện thoại tối, có khoá chạm (giữ 2 giây để mở).

@@ -188,6 +188,7 @@ final class SlotArt {
             c.drawLine(cx - r * 0.42f, cy + r * 0.50f, cx - r * 0.66f, cy + r * 0.50f, p);
             p.setStyle(Paint.Style.FILL);
             if ("redlight".equals(kind)) trafficLight(cx + r * 0.62f, cy - r * 0.42f, r);
+            if ("ai".equals(kind)) aiMark(cx + r * 0.56f, cy - r * 0.56f, r);
             if ("speedcam".equals(kind)) {
                 p.setColor(RED);
                 c.drawCircle(cx + r * 0.58f, cy - r * 0.50f, r * 0.42f, p);
@@ -210,6 +211,24 @@ final class SlotArt {
         p.setColor(0xFF1F2226);
         c.drawRoundRect(new RectF(cx - r * 0.11f, cy - r * 0.42f, cx + r * 0.11f, cy + r * 0.26f), r * 0.1f, r * 0.1f, p);
         c.drawCircle(cx, cy + r * 0.52f, r * 0.14f, p);
+    }
+
+    /** A blue "AI" tag over the corner of the camera, edged like the traffic light. */
+    private void aiMark(float cx, float cy, float r) {
+        float w = r * 0.52f;
+        float h = r * 0.36f;
+        float e = r * 0.08f;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(WHITE);
+        c.drawRoundRect(cx - w - e, cy - h - e, cx + w + e, cy + h + e, h + e, h + e, p);
+        p.setColor(0xFF1F6FE0);
+        c.drawRoundRect(cx - w, cy - h, cx + w, cy + h, h, h, p);
+        p.setColor(WHITE);
+        p.setTypeface(head);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTextSize(h * 1.45f);
+        Paint.FontMetrics m = p.getFontMetrics();
+        c.drawText("AI", cx, cy - (m.ascent + m.descent) / 2, p);
     }
 
     /** Over the corner of the camera, with a light edge so it stands out on any background. */

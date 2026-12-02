@@ -222,7 +222,7 @@ final class LiveAlert {
         board.clear();
         List<Board.Sign> signs = new ArrayList<>();
         String[] kinds = part == 1 ? new String[0] : part == 2 ? new String[] {"redlight"}
-                : part == 4 ? new String[] {"x"} : new String[] {"camera", "80"};
+                : part == 4 ? new String[] {"x"} : part == 0 ? new String[] {"ai", "80"} : new String[] {"camera", "80"};
         int[] gaps = {0, 230};
         for (int i = 0; i < kinds.length; i++) {
             signs.add(new Board.Sign(kinds[i], null, ahead + gaps[i] + " m", ahead + gaps[i], false));
