@@ -1,0 +1,7 @@
+{
+  "name": "Black screen without a bubble",
+  "frame": "empty-no-bubble.png",
+  "expected": {
+    "found": false
+  }
+}

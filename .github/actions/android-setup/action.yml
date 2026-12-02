@@ -1,0 +1,27 @@
+name: Android setup
+description: >-
+  JDK 17 plus the Android SDK packages app/build.sh needs (platforms;android-36, build-tools;36.0.0).
+  The Shizuku libraries are fetched from Maven Central by app/libs.sh (SHA-256 pinned).
+  Exports JAVA_HOME, ANDROID_HOME, LIBS_DIR, BUILD_DIR and KEYS for app/build.sh and tests/run.sh.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "17"
+    - name: SDK packages
+      shell: bash
+      run: |
+        set -euo pipefail
+        sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        if [[ ! -f "$sdk/platforms/android-36/android.jar" || ! -x "$sdk/build-tools/36.0.0/aapt2" ]]; then
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+        fi
+        {
+          echo "ANDROID_HOME=$sdk"
+          echo "LIBS_DIR=$RUNNER_TEMP/libs"
+          echo "BUILD_DIR=$RUNNER_TEMP/build"
+          echo "KEYS=$RUNNER_TEMP/keys"
+        } >>"$GITHUB_ENV"

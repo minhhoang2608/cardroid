@@ -1,0 +1,16 @@
+# Human-owned inputs: never reformatted by tools or agents
+docs/
+tests/golden/
+
+# Code without a Prettier parser, binaries and published files
+app/
+tests/java/
+spikes/
+video/
+release/
+
+# Generated / vendored
+node_modules/
+package-lock.json
+build/
+.factory/

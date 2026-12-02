@@ -1,0 +1,15 @@
+{
+  "name": "Real Vietmap bubble frame from a virtual drive",
+  "frame": "real-17-red-50-80kmh-90-none.png",
+  "expected": {
+    "found": true,
+    "red": true,
+    "limit": "50",
+    "speed": "80",
+    "sign": "90",
+    "signDistance": "72m",
+    "camera": "-",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}

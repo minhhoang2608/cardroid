@@ -3,3 +3,10 @@ build/
 *.dex
 *.p12
 *.jks
+*.pass
+
+# Factory and tooling
+.factory/
+node_modules/
+.claude/settings.local.json
+.env

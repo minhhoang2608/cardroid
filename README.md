@@ -44,26 +44,43 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 
 ## Cách hoạt động
 
-| Phần | Việc |
-|---|---|
+| Phần                    | Việc                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------- |
 | `ReaderService`, `Live` | Chạy bằng quyền shell qua Shizuku: chụp vùng bong bóng 4 lần mỗi giây, tự khôi phục |
-| `Reader` | Đọc số bằng cách so với mẫu chữ. Không chắc thì báo "?", không đoán |
-| `LiveAlert`, `Board` | Biến kết quả đọc thành cảnh báo, giữ thứ tự bốn ô |
-| `SlotArt`, `SlotLayer` | Vẽ ô và đặt lên màn hình ảo "Dashboard" của Android Auto |
-| `AlertService` | Dịch vụ nền và thẻ thông báo dự phòng |
+| `Reader`                | Đọc số bằng cách so với mẫu chữ. Không chắc thì báo "?", không đoán                 |
+| `LiveAlert`, `Board`    | Biến kết quả đọc thành cảnh báo, giữ thứ tự bốn ô                                   |
+| `SlotArt`, `SlotLayer`  | Vẽ ô và đặt lên màn hình ảo "Dashboard" của Android Auto                            |
+| `AlertService`          | Dịch vụ nền và thẻ thông báo dự phòng                                               |
 
 Cardroid chỉ chụp vùng bong bóng và cột biển phụ bên phải nó, hoặc phần trên bên trái khi màn hình đen của app đang mở. Ảnh không được lưu hay gửi đi.
 
 ## Cấu trúc
 
-- `app`: ứng dụng.
-- `video`: video hướng dẫn và nguồn dựng (`huong-dan.html`, `render.mjs`).
-- `spikes/bubble`: bộ lấy mẫu, tạo mẫu chữ và chạy xe ảo để thử. Chạy xe ảo sẽ gửi vị trí giả cho Vietmap và Google.
-- `spikes/overlay`, `spikes/media-card`: các thử nghiệm trước.
+| Thư mục                               | Nội dung                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `app`                                 | Ứng dụng: mã Java, tài nguyên, mẫu chữ của bộ đọc (`assets/templates.txt`), script build         |
+| `tests`                               | Test chạy trên máy tính: unit test (`java/`) và ca chuẩn từ ảnh bong bóng thật (`golden/`)       |
+| `docs`                                | Kế hoạch sản phẩm, công nghệ, thiết kế và cách vận hành nhà máy AI                               |
+| `.claude`, `.github`, `scripts`       | Nhà máy AI: agent, skill, hook, workflow GitHub Actions                                          |
+| `video`                               | Video hướng dẫn và nguồn dựng (`huong-dan.html`, `render.mjs`)                                   |
+| `spikes/bubble`                       | Bộ lấy mẫu, tạo mẫu chữ và chạy xe ảo để thử. Chạy xe ảo sẽ gửi vị trí giả cho Vietmap và Google |
+| `spikes/overlay`, `spikes/media-card` | Các thử nghiệm trước                                                                             |
 
-## Build
+## Build và test
 
-`app/build.sh` dùng thẳng công cụ của Android SDK, không cần Gradle. Đường dẫn trong file đang theo máy của tác giả (`E:/AndroidDev`), cần sửa cho máy bạn: JDK 17, SDK platform 36, build-tools 36.0.0, và các AAR Shizuku API 13.1.5 đã giải nén.
+Cần JDK 17 và Android SDK (platform 36, build-tools 36.0.0). Không cần Gradle; thư viện Shizuku API được tải từ Maven Central và kiểm tra SHA-256.
+
+```bash
+export JAVA_HOME=/đường/dẫn/jdk-17 ANDROID_HOME=/đường/dẫn/android-sdk
+bash tests/run.sh      # unit test và ca chuẩn của bộ đọc, không cần điện thoại
+bash app/build.sh      # APK ký bằng khoá debug, nằm ở $BUILD_DIR/cardroid.apk
+```
+
+Mặc định các đường dẫn theo máy của tác giả (`E:/AndroidDev`). Mỗi pull request đều được GitHub Actions build và test; APK debug đính kèm ở lần chạy CI.
+
+## Nhà máy AI
+
+Dự án được tổ chức như một dây chuyền: người viết yêu cầu trong `docs/plan.md`, còn các agent BA, Tech Lead, Dev và Tester tự tạo ticket, code, review, merge vào `main` và kiểm tra trên GitHub. Chỉ có một nhánh `main`. Việc chỉ kiểm tra được trên điện thoại hay trên xe được gom vào một issue để người làm. Xem [docs/ai-software-factory.md](docs/ai-software-factory.md) và [docs/factory-setup.md](docs/factory-setup.md).
 
 ## Giới hạn đã biết
 

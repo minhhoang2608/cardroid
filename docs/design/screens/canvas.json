@@ -1,0 +1,209 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T10:00:00Z"
+ },
+ "title": "Màn hình Cardroid",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 960,
+   "h": 720,
+   "title": "Khi chạy"
+  },
+  "Start.dc.html": {
+   "x": 1040,
+   "y": 0,
+   "w": 960,
+   "h": 720,
+   "title": "Dự phòng: khi không vẽ được ô"
+  },
+  "States.dc.html": {
+   "x": 0,
+   "y": 1120,
+   "w": 1080,
+   "h": 1160,
+   "title": "Các trạng thái của ô tự vẽ"
+  },
+  "PhoneHome.dc.html": {
+   "x": 0,
+   "y": 2680,
+   "w": 390,
+   "h": 1024,
+   "title": "Trang chính"
+  },
+  "PhoneSetup.dc.html": {
+   "x": 470,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Thiết lập"
+  },
+  "PhoneTest.dc.html": {
+   "x": 940,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Thử với số giả"
+  },
+  "PhoneBlack.dc.html": {
+   "x": 1410,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Màn hình đen: đang khoá"
+  },
+  "PhoneRetry.dc.html": {
+   "x": 2820,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Màn hình đen: đang kết nối lại"
+  },
+  "CarRetry.dc.html": {
+   "x": 1600,
+   "y": 1120,
+   "w": 960,
+   "h": 720,
+   "title": "Mở biểu tượng Cardroid trên xe để chạy lại"
+  },
+  "Logo.dc.html": {
+   "x": 0,
+   "y": 4060,
+   "w": 960,
+   "h": 720,
+   "title": "Logo"
+  },
+  "PhoneOther.dc.html": {
+   "x": 3290,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Khi bạn mở app khác"
+  },
+  "PhoneHold.dc.html": {
+   "x": 1880,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Đang giữ để mở khoá"
+  },
+  "PhoneUnlocked.dc.html": {
+   "x": 2350,
+   "y": 2680,
+   "w": 390,
+   "h": 844,
+   "title": "Đã mở khoá"
+  },
+  "V1Main.dc.html": {
+   "x": 0,
+   "y": -2060,
+   "w": 960,
+   "h": 720,
+   "title": "Version 1: khi chạy"
+  },
+  "V1States.dc.html": {
+   "x": 1040,
+   "y": -2060,
+   "w": 1080,
+   "h": 1160,
+   "title": "Version 1: các trạng thái của ô 2×3"
+  }
+ },
+ "order": [
+  "V1Main.dc.html",
+  "V1States.dc.html",
+  "Main.dc.html",
+  "Start.dc.html",
+  "States.dc.html",
+  "CarRetry.dc.html",
+  "PhoneHome.dc.html",
+  "PhoneSetup.dc.html",
+  "PhoneTest.dc.html",
+  "PhoneBlack.dc.html",
+  "PhoneHold.dc.html",
+  "PhoneUnlocked.dc.html",
+  "PhoneRetry.dc.html",
+  "PhoneOther.dc.html",
+  "Logo.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -260,
+   "text": "Màn hình xe: Google Maps bản car và ô cảnh báo",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "t2": {
+   "x": 0,
+   "y": 880,
+   "text": "Nội dung ô cảnh báo",
+   "kind": "title1",
+   "maxW": 1080
+  },
+  "t3": {
+   "x": 0,
+   "y": 2440,
+   "text": "Ứng dụng trên điện thoại",
+   "kind": "title1",
+   "maxW": 3680
+  },
+  "n1": {
+   "x": 2080,
+   "y": 0,
+   "w": 360,
+   "text": "Số liệu là ví dụ. Khung 960×720 dựng theo ảnh VF7. Viền nét đứt là của Android Auto. Ô bên trái do Cardroid tự vẽ, không có nút.",
+   "color": "blue"
+  },
+  "n2": {
+   "x": 1160,
+   "y": 1120,
+   "w": 360,
+   "text": "Ô được vẽ thẳng lên hàng thẻ của Android Auto bằng quyền Shizuku: không thông báo, không popup, không nút. Bộ đọc dừng thì ô biến mất ngay. Không vẽ được sau 20 giây thì dùng ô thông báo cũ (có hai nút). Đã thử trên M15 và màn hình giả lập, chưa thử trên VF7.",
+   "color": "blue"
+  },
+  "t4": {
+   "x": 0,
+   "y": 3820,
+   "text": "Logo",
+   "kind": "title1",
+   "maxW": 960
+  },
+  "t5": {
+   "x": 1600,
+   "y": 880,
+   "text": "Khi mất tín hiệu",
+   "kind": "title1",
+   "maxW": 960
+  },
+  "n3": {
+   "x": 3760,
+   "y": 2680,
+   "w": 360,
+   "color": "blue",
+   "text": "Nối xe: tự mở Vietmap và màn hình đen. Ngắt xe quá 20 giây: tắt Vietmap, tắt màn hình. Màn hình đen khoá chạm: lỡ về trang chủ thì tự quay lại. Màn hình tắt, do nút nguồn hay hẹn giờ, thì tự mở lại màn hình đen. Mở khoá rồi dùng app khác thì miếng nền nhỏ giữ cho bong bóng vẫn đọc được. Đã thử trên M15 và màn hình giả lập, chưa thử trên VF7. Bong bóng trong hình là minh hoạ."
+  },
+  "v1t": {
+   "x": 0,
+   "y": -2300,
+   "text": "Version 1: ô 2 hàng 3 cột, giống bong bóng Vietmap",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "v1n": {
+   "x": 2200,
+   "y": -2060,
+   "w": 360,
+   "color": "blue",
+   "text": "Cột 1 là giới hạn. Bốn ô còn lại theo thứ tự xuất hiện, mất biển nào thì các biển sau lùi lên. Biển phụ qua 0 m thì giữ lại, bỏ số mét, tới khi Vietmap không còn hiện. Chưa có hình riêng thì dùng đúng hình trong bong bóng. Cấm vượt, hết cấm vượt, cấm rẽ, camera đèn đỏ: đã thử trên M15 và màn hình giả lập bằng xe ảo. Camera AI có nhãn AI xanh ở góc (bản 1.0.1). Biển tốc độ tối thiểu chỉ là hình minh hoạ: chưa thấy Vietmap đưa biển này vào bong bóng. Màn hình đen: độ sáng thấp nhất. Các bảng cũ bên dưới giữ nguyên."
+  }
+ },
+ "designSystems": []
+}

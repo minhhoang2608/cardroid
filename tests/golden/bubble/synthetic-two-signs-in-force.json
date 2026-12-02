@@ -1,0 +1,18 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (two signs in force)",
+  "frame": "synthetic-two-signs-in-force.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "rail",
+    "signDistance": "85m",
+    "camera": "tunnel",
+    "cameraDistance": "--",
+    "extras": [
+      "nopass",
+      "noparkstop"
+    ]
+  }
+}

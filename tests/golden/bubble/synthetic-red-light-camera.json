@@ -1,0 +1,15 @@
+{
+  "name": "Synthetic frame drawn from Vietmap icons (red light camera)",
+  "frame": "synthetic-red-light-camera.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "redlight",
+    "signDistance": "85m",
+    "camera": "camera",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}

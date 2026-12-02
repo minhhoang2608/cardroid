@@ -1,0 +1,15 @@
+{
+  "name": "Real Vietmap bubble frame from a virtual drive",
+  "frame": "real-18-red-60-77kmh-turnnoRightTurn-camera.png",
+  "expected": {
+    "found": true,
+    "red": true,
+    "limit": "60",
+    "speed": "77",
+    "sign": "turn_noRightTurn",
+    "signDistance": "131m",
+    "camera": "camera",
+    "cameraDistance": "250m",
+    "extras": []
+  }
+}

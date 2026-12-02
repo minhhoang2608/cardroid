@@ -1,0 +1,99 @@
+# CI: builds the APK with plain SDK tools (app/build.sh, debug key), runs the plain-Java unit tests and the
+# golden bubble-reader fixtures (tests/run.sh), and lints the factory itself (actionlint, shellcheck,
+# Prettier, hook syntax). The always-running `ci-gate` job is the single required check for the main ruleset.
+# The debug APK is uploaded as the `cardroid-apk` artifact so a human can install it on the phone.
+# Not gated by FACTORY_ENABLED: CI always runs.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # github.workflow is the caller's name when reused (e.g. "Tester"), so Tester never cancels CI.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  factory-lint:
+    name: Factory lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+      - name: shellcheck
+        run: shellcheck scripts/*.sh scripts/factory/*.sh app/build.sh app/libs.sh tests/run.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Prettier (repo-wide, see .prettierrc.json / .prettierignore)
+        run: |
+          npm ci
+          npm run format:check
+      - name: Claude hooks parse
+        run: for f in .claude/hooks/*.mjs; do node --check "$f"; done
+
+  commit-messages:
+    name: No AI attribution
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Commit messages have no AI attribution
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git log --format='%B' "$BASE..$HEAD" | grep -qiE '^co-authored-by:|generated with \[?claude code'; then
+            echo "::error::Commit messages must not contain Co-Authored-By: or 'Generated with Claude Code' (see CLAUDE.md)."
+            git log --format='%h %s' -i -E --grep='^co-authored-by:|generated with \[?claude code' "$BASE..$HEAD"
+            exit 1
+          fi
+          echo "OK: $(git rev-list --count "$BASE..$HEAD") commit(s) are clean."
+
+  app:
+    name: App (build, unit and golden tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/android-setup
+      - name: Unit tests (Board, Kinds)
+        run: bash tests/run.sh unit
+      - name: Golden tests (bubble reader, tests/golden, read-only fixtures)
+        run: bash tests/run.sh golden
+      - name: Build debug APK
+        run: bash app/build.sh
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: cardroid-apk
+          path: ${{ env.BUILD_DIR }}/cardroid.apk
+          retention-days: 14
+
+  ci-gate:
+    name: ci-gate
+    if: always()
+    needs: [factory-lint, commit-messages, app]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All required jobs passed or were skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            if [[ "$r" == failure || "$r" == cancelled ]]; then exit 1; fi
+          done
