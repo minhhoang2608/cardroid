@@ -6,7 +6,7 @@ Cập nhật: 02/12/2026
 
 | Hạng mục | Chọn | Lý do chính |
 | --- | --- | --- |
-| Nền tảng | Android 16 (minSdk = targetSdk = 36) | API ẩn để chụp màn hình và vẽ lên màn hình ảo của Android Auto chỉ chạy đúng trên bản này |
+| Nền tảng | Android 11 trở lên (minSdk 30, targetSdk 36) | API ẩn để chụp màn hình và vẽ lên màn hình ảo của Android Auto gọi bằng reflection, mỗi bản Android một đường (16, 14–15, 12–13, 11); mới thử trên Android 16 |
 | Ngôn ngữ | Java (mức ngôn ngữ 11, biên dịch bằng JDK 17) | Ít phụ thuộc, các lớp thuần Java chạy được cả trên PC để test |
 | Build | `app/build.sh` gọi thẳng aapt2, javac, d8, apksigner | Không cần Gradle; build nhanh, chạy được trên Git Bash và Linux (CI) |
 | Thư viện | Shizuku API 13.1.5, androidx.annotation 1.3.0 | Tải bằng `app/libs.sh` (Shizuku từ Maven Central, AndroidX từ Google Maven), ghim phiên bản và SHA-256 |

@@ -18,7 +18,7 @@ Người chỉ chuẩn bị đầu vào (`docs/`, ca golden), còn 4 AI agent �
 | **Ticket tính năng** | BA | Người dùng thấy gì trên xe hoặc điện thoại; tiêu chí chấp nhận từ đầu đến cuối | Sau triage thành **ticket cha** (`type:epic`), không giao cho Dev |
 | **Sub-ticket** | Tech Lead | Một PR cho một khu vực (`area:app` / `area:reader` / `area:infra`, hoặc cả hai) có `Parent: #N`, `Depends on #N` | Dev App, Reader hoặc Fullstack |
 
-BA chỉ tạo ticket cho mục **"Việc tiếp theo"** trong `docs/plan.md`; mục "Đã có (1.0.1)" không tạo ticket. Khi mọi sub-ticket đã đóng, **BA kiểm tra ticket cha từ đầu đến cuối** rồi mới đóng (đổi bằng `BA_VERIFIES_FEATURES`).
+BA chỉ tạo ticket cho mục **"Việc tiếp theo"** trong `docs/plan.md`; mục "Đã có (1.1.0)" không tạo ticket. Khi mọi sub-ticket đã đóng, **BA kiểm tra ticket cha từ đầu đến cuối** rồi mới đóng (đổi bằng `BA_VERIFIES_FEATURES`).
 
 ### App làm trước với số giả, ticket tích hợp làm sau
 

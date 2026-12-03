@@ -6,7 +6,7 @@ The project is built by an AI software factory. Read the source documents before
 
 | Document                      | Content                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------- |
-| `docs/plan.md`                | Product: what exists (1.0.1), the backlog, what was ruled out (Vietnamese) |
+| `docs/plan.md`                | Product: what exists (1.1.0), the backlog, what was ruled out (Vietnamese) |
 | `docs/tech-stack.md`          | Technical decisions (Vietnamese)                                           |
 | `docs/ai-software-factory.md` | How the factory works (Vietnamese)                                         |
 | `docs/factory-setup.md`       | Human setup checklist                                                      |
