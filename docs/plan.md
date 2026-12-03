@@ -1,6 +1,6 @@
 # Cardroid – Kế hoạch sản phẩm
 
-Cập nhật: 02/12/2026 · Bản hiện tại: **1.0.1** · Tài liệu này do người viết. BA đọc nó để tạo ticket; agent không sửa.
+Cập nhật: 03/12/2026 · Bản hiện tại: **1.1.0** · Tài liệu này do người viết. BA đọc nó để tạo ticket; agent không sửa.
 
 ## Mục tiêu
 
@@ -12,11 +12,11 @@ Cách làm: Cardroid đọc bong bóng 2×2 của Vietmap trên điện thoại 
 
 ## Người dùng và máy
 
-- Một người lái, điện thoại Android 16 (đang thử trên Galaxy M15 5G, One UI 8.5), Vietmap Live 3.4.x, Shizuku.
+- Một người lái, điện thoại Android 11 trở lên (mới thử trên Galaxy M15 5G, Android 16, One UI 8.5), Vietmap Live 3.4.x, Shizuku.
 - Điện thoại không đặt mã khoá màn hình (bong bóng không hiện trên màn khoá).
 - Cài APK tay từ GitHub Releases. Không đưa lên Play Store (cách đọc và vẽ này không qua được kiểm duyệt).
 
-## Đã có (1.0.1) – không tạo ticket cho các mục này
+## Đã có (1.1.0) – không tạo ticket cho các mục này
 
 ### Ô cảnh báo trên xe
 
@@ -32,10 +32,31 @@ Cách làm: Cardroid đọc bong bóng 2×2 của Vietmap trên điện thoại 
 - Nối Android Auto thì tự mở Vietmap, màn hình đen và bộ đọc. Ngắt xe quá 20 giây thì tắt Vietmap và tắt màn hình (tuỳ chọn "Tắt Vietmap khi ngắt xe").
 - Bộ đọc chạy bằng quyền shell qua Shizuku, chụp vùng bong bóng khoảng 4 lần mỗi giây, tự khôi phục khi mất bong bóng, khi app bị tắt, sau khi cập nhật app.
 - Lỡ bấm nút nguồn thì tự quay lại màn hình đen.
+- Cập nhật app (kể cả bản build cùng số phiên bản) thì bộ đọc tự chạy lại bằng code mới.
+
+### Cuộc gọi (1.1.0)
+
+- Khi chuông reo hoặc đang gọi mà bong bóng bị che, ô ghi "Mất tín hiệu" ngay, không giữ số cũ. Bong bóng vẫn đọc được thì vẫn hiện số.
+- Gọi xong tự đọc lại trong vòng 5 giây, không cần chạm. Màn hình đen tự quay lại sau cuộc gọi khi đang nối xe; đã ngắt xe thì không mở lại.
+
+### Nhắc bật Shizuku (1.1.0)
+
+- Nối Android Auto mà Shizuku chưa chạy: thẻ trên xe "Chưa bật Shizuku" / "Mở Shizuku trên điện thoại và bấm Bắt đầu" (thẻ dự phòng, không vẽ được ô); điện thoại hiện thông báo "Cardroid cần Shizuku" / "Chạm để mở Shizuku và bấm Bắt đầu", chạm vào mở Shizuku. Trang chính cũng ghi "Chưa bật Shizuku".
+- Bật Shizuku thì bộ đọc tự chạy, ô có số lại sau vài giây, các thông báo tự tắt. Không bao giờ hiện số khi Shizuku chưa chạy.
+
+### Số mét đứng yên (1.1.0)
+
+- Xe chạy từ 15 km/h mà số mét của một ô không đổi quá 5 giây, hoặc trên 5 đến dưới 15 km/h mà không đổi quá 10 giây: ô đó mờ 50%, số mét thay bằng "?" xám. Số đổi thì ô trở lại ngay.
+- Từ 5 km/h trở xuống hoặc không đọc được tốc độ thì không đánh dấu. Biển phụ đang có hiệu lực (không có số mét) không bao giờ bị làm mờ.
+
+### Chẩn đoán (1.1.0)
+
+- Trang "Chẩn đoán" (mở từ trang chính): 50 lần đọc gần nhất, mới nhất ở trên, mỗi dòng có giờ, kết quả và lý do khi đọc ra "?". Chưa có gì thì ghi "Chưa có lần đọc nào." Chỉ lưu trong bộ nhớ, không lưu ảnh.
+- Nút "Sao chép" chép cả danh sách dạng chữ để gửi khi báo lỗi, bấm xong ghi "Đã sao chép".
 
 ### Trên điện thoại
 
-- **Trang chính:** trạng thái ("Đang hiện trên xe, đọc từ bong bóng Vietmap", "Bộ đọc chưa chạy, xem mục Thiết lập", …), nút "Bật cảnh báo trên xe" / "Tắt cảnh báo trên xe", các tuỳ chọn: "Tự bật khi nối Android Auto", "Nhấn mạnh khi gần camera", "Nhấn mạnh khi quá tốc độ", "Giữ điện thoại thức khi chạy", "Ô tự vẽ trên xe", "Khoá chạm ở màn hình đen", "Tắt Vietmap khi ngắt xe"; lối vào "Thiết lập" (4 bước) và "Thử với số giả".
+- **Trang chính:** trạng thái ("Đang hiện trên xe, đọc từ bong bóng Vietmap", "Bộ đọc chưa chạy, xem mục Thiết lập", …), nút "Bật cảnh báo trên xe" / "Tắt cảnh báo trên xe", các tuỳ chọn: "Tự bật khi nối Android Auto", "Nhấn mạnh khi gần camera", "Nhấn mạnh khi quá tốc độ", "Giữ điện thoại thức khi chạy", "Ô tự vẽ trên xe", "Khoá chạm ở màn hình đen", "Tắt Vietmap khi ngắt xe"; lối vào "Thiết lập" (4 bước), "Thử với số giả" và "Chẩn đoán".
 - **Thiết lập 4 bước:** "1. Cho phép thông báo và hiện nổi", "2. Bật bong bóng Vietmap", "3. Bật Shizuku", "4. Tìm thấy bong bóng"; nút "Mở Vietmap và thử đọc".
 - **Thử với số giả:** gửi số giả lên xe khi xe đỗ ("Số đang hiện là giả. Không dùng để lái xe."), có camera AI.
 - **Màn hình đen:** độ sáng thấp nhất, khoá chạm ("Giữ 2 giây để mở khoá"; mở rồi thì "Không chạm 15 giây thì khoá lại"), miếng nền mờ dưới bong bóng khi dùng app khác.
@@ -48,11 +69,8 @@ Bộ đọc khoảng 10% một nhân CPU và 88 MB, app 60 MB. Chụp 19 ms, đ�
 
 Thứ tự là thứ tự ưu tiên. Mục nào có **(cần người)** thì phải có thao tác hoặc dữ liệu từ người trước (ghi chú trong ticket), BA vẫn tạo ticket nhưng ghi rõ.
 
-1. **Nhắc bật Shizuku sau khi khởi động lại máy.** Sau khi khởi động lại, Shizuku tắt nên bộ đọc không chạy được. Khi nối Android Auto mà Shizuku chưa chạy: thẻ trên xe ghi rõ cần bật Shizuku (không chỉ "Mất tín hiệu"), và điện thoại hiện thông báo mở thẳng Shizuku. Kiểm tra thật: khởi động lại M15, nối xe.
-2. **Giữ cảnh báo khi có cuộc gọi.** Cuộc gọi đến hoặc đi có thể che bong bóng hoặc đẩy màn hình đen xuống. Trong lúc gọi, ô ghi "Mất tín hiệu" chứ không giữ số cũ; gọi xong tự quay lại đọc trong vòng 5 giây, không cần chạm. Kiểm tra thật trên xe.
-3. **Báo khi Vietmap để số mét đứng yên.** Hiện ô ghi "?" khi Vietmap không đổi số mét lâu. Cần quy tắc rõ: số mét không đổi quá N giây trong khi tốc độ khác 0 thì ô đó mờ đi và ghi "?". Có unit test cho quy tắc.
-4. **Biển tốc độ tối thiểu** **(cần người)**: chưa thấy Vietmap đưa biển này vào bong bóng. Khi có ảnh chụp thật, người thêm ca golden; sau đó bộ đọc nhận và ô vẽ biển xanh tròn với số.
-5. **Nhật ký chẩn đoán trên điện thoại.** Một trang "Chẩn đoán" liệt kê 50 lần đọc gần nhất (giờ, kết quả, lý do "?"), chỉ lưu trong bộ nhớ, có nút sao chép dạng chữ để gửi khi báo lỗi. Không lưu ảnh.
+1. **Biển tốc độ tối thiểu** **(cần người)**: chưa thấy Vietmap đưa biển này vào bong bóng. Khi có ảnh chụp thật, người thêm ca golden; sau đó bộ đọc nhận và ô vẽ biển xanh tròn với số.
+2. **Thử trên Android 11–15** **(cần người)**: 1.1.0 đã có đường chụp và gọi riêng cho từng bản Android nhưng mới thử trên Android 16. Cần một máy Android 11–15 thật để xem: bộ đọc chụp được bong bóng, Android Auto có màn hình "Dashboard" để vẽ ô, mẫu chữ số đọc đúng ở mật độ màn hình khác. Lỗi tìm thấy thì tạo ticket sửa.
 
 ## Không làm (đã loại)
 
@@ -61,10 +79,12 @@ Thứ tự là thứ tự ưu tiên. Mục nào có **(cần người)** thì ph
 - Widget Android Auto: M15 không có mục này.
 - Popup thường trực: che bản đồ.
 - Thẻ thông báo kiểu tin nhắn làm cách chính: luôn có hai nút, chữ bị cắt. Chỉ giữ làm dự phòng.
-- Hỗ trợ Android dưới 16, iOS, root: ngoài phạm vi.
+- Hỗ trợ Android dưới 11, iOS, root: ngoài phạm vi.
 
 ## Giới hạn đã biết
 
 - Dựa vào giao diện của Vietmap và API ẩn của Android; bản cập nhật của họ có thể làm hỏng. Khi đó cần ca golden mới từ ảnh thật.
 - Ô đè lên chỗ thẻ tin nhắn của Android Auto.
 - Ô 2×3 chưa thử trên VF7 thật; mới thử trên M15 với màn hình xe giả lập (DHU) và xe ảo.
+- Android 11–15 chưa thử trên máy thật. Trên các bản này, nếu Android Auto không có màn hình "Dashboard" riêng thì không vẽ được ô và Cardroid dùng thẻ dự phòng.
+- Xử lý cuộc gọi mới thử bằng cuộc gọi giả lập (kiểu Zalo), chưa thử cuộc gọi SIM thật.
