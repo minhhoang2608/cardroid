@@ -1,6 +1,6 @@
 ---
 name: android-conventions
-description: How the Cardroid Android app is built and organised – plain SDK build without Gradle, Java, minSdk 36 (Android 16 only), the app process vs the shell-user reader, DataProvider, hidden APIs by reflection, the car slot on Android Auto's Dashboard display, Vietnamese UI built in code. Load for any change under app/.
+description: How the Cardroid Android app is built and organised – plain SDK build without Gradle, Java, minSdk 30 (Android 11+, tested on 16), the app process vs the shell-user reader, DataProvider, hidden APIs by reflection, the car slot on Android Auto's Dashboard display, Vietnamese UI built in code. Load for any change under app/.
 ---
 
 # Android conventions
@@ -10,7 +10,7 @@ description: How the Cardroid Android app is built and organised – plain SDK b
 - `bash app/build.sh` builds `cardroid.apk` with the SDK tools directly (aapt2, javac `--release 11`, d8, apksigner). No Gradle, no Kotlin, no AndroidX beyond `annotation`.
 - Libraries come from Maven Central (Shizuku) and Google Maven (AndroidX) through `app/libs.sh`, each pinned by version **and SHA-256** (Shizuku API 13.1.5 today). Adding one is an `area:infra` decision with its licence in `app/assets/licenses`.
 - Environment: `ANDROID_HOME`, `JAVA_HOME`, `BUILD_DIR`, `LIBS_DIR`, `KEYS`. CI builds with a throwaway debug key. Release signing (`cardroid-release.p12`) is done by a human only; agents never touch keys.
-- `minSdkVersion` = `targetSdkVersion` = 36. Hidden APIs (capture, virtual displays, layers) are called by reflection and only work on Android 16.
+- `minSdkVersion` 30, `targetSdkVersion` 36. Calls newer than Android 11 are guarded with `Build.VERSION.SDK_INT` or made by reflection. Hidden APIs (capture, virtual displays, layers) are called by reflection with one path per Android version; only Android 16 is tested on a real phone, so a missing path must fail safe ("no signal"), never crash.
 - Version: `versionCode` / `versionName` in `app/AndroidManifest.xml`; bumped by a human at release time, not in feature PRs.
 
 ## Processes

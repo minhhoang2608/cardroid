@@ -32,7 +32,7 @@ Vietmap Live (3.4.x) shows a translucent 2×2 bubble in the upper-left half of t
 - Fingerprints are made from real captures with the tools in `spikes/bubble` (or from Vietmap's own icon, scaled the same way). Never hand-edit hex.
 - Stale or lost readings: `LiveAlert` keeps one unreadable frame's previous value briefly, then shows unknown; no bubble for a while ends in "Mất tín hiệu". Keep that path working when you add fields.
 - `Reader`, `Board` and `Kinds` stay pure Java (no `android.*`), so `tests/run.sh` runs them on the PC.
-- Capture (`Screen`) and everything in `Live` run as the shell user through Shizuku, use hidden APIs by reflection, and only work on Android 16. A failure is "no signal", never a crash loop.
+- Capture (`Screen`) and everything in `Live` run as the shell user through Shizuku, use hidden APIs by reflection, with one path per Android version from 11 to 16 (only 16 is tested on a real phone). A failure is "no signal", never a crash loop.
 - Only the bubble region and the in-force column (or the upper-left area while the backdrop is open) are captured. Frames stay in memory.
 
 ## Proving a change

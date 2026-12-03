@@ -1,10 +1,10 @@
 package vn.cardroid;
 
-import android.content.AttributionSource;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.net.LocalServerSocket;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import java.io.BufferedReader;
@@ -33,6 +33,8 @@ public final class Live {
     private static Object activityManager;
     private static Object provider;
     private static Method providerCall;
+    /** Who calls, from Android 12; null on Android 11, which takes the package name instead. */
+    private static Object attribution;
     private static volatile boolean recovering;
     private static long nextRecover;
     private static int attempts;
@@ -50,8 +52,20 @@ public final class Live {
         Object holder = get.invoke(activityManager, PKG + ".data", 0, new Binder(), null);
         if (holder == null) throw new IllegalStateException("app not installed");
         provider = holder.getClass().getField("provider").get(holder);
-        providerCall = Class.forName("android.content.IContentProvider").getMethod("call",
-                AttributionSource.class, String.class, String.class, String.class, Bundle.class);
+        Class<?> contentProvider = Class.forName("android.content.IContentProvider");
+        if (Build.VERSION.SDK_INT >= 31) {
+            Class<?> source = Class.forName("android.content.AttributionSource$Builder");
+            Object b = source.getConstructor(int.class).newInstance(2000);
+            source.getMethod("setPackageName", String.class).invoke(b, "com.android.shell");
+            attribution = source.getMethod("build").invoke(b);
+            providerCall = contentProvider.getMethod("call", attribution.getClass(), String.class, String.class,
+                    String.class, Bundle.class);
+        } else {
+            // Android 11: call(callingPkg, attributionTag, authority, method, arg, extras)
+            attribution = null;
+            providerCall = contentProvider.getMethod("call", String.class, String.class, String.class,
+                    String.class, String.class, Bundle.class);
+        }
     }
 
     private static final SlotLayer slot = new SlotLayer();
@@ -79,8 +93,11 @@ public final class Live {
     private static Bundle call(Bundle data) {
         try {
             if (provider == null) connect();
-            return (Bundle) providerCall.invoke(provider, new AttributionSource.Builder(2000)
-                    .setPackageName("com.android.shell").build(), PKG + ".data", "tick", null, data);
+            if (attribution == null) {
+                return (Bundle) providerCall.invoke(provider, "com.android.shell", null, PKG + ".data", "tick",
+                        null, data);
+            }
+            return (Bundle) providerCall.invoke(provider, attribution, PKG + ".data", "tick", null, data);
         } catch (Throwable e) {
             Throwable cause = e.getCause() == null ? e : e.getCause();
             log("exchange " + cause);

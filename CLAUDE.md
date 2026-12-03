@@ -1,6 +1,6 @@
 # Cardroid – rules for every agent
 
-Cardroid shows Vietmap Live's speed-limit and camera alerts on Android Auto, next to the **car version of Google Maps**. It reads the Vietmap bubble on the phone through Shizuku (no root, no changes to Vietmap or Android Auto) and draws its own 2×3 slot over Android Auto's weather card. Android 16 only (Galaxy M15 is the test phone, a VinFast VF7 the test car). Version 1 is built and released on GitHub Releases; the factory works on what comes next.
+Cardroid shows Vietmap Live's speed-limit and camera alerts on Android Auto, next to the **car version of Google Maps**. It reads the Vietmap bubble on the phone through Shizuku (no root, no changes to Vietmap or Android Auto) and draws its own 2×3 slot over Android Auto's weather card. Android 11 and later; tested only on Android 16 (Galaxy M15 is the test phone, a VinFast VF7 the test car). Version 1 is built and released on GitHub Releases; the factory works on what comes next.
 
 The project is built by an AI software factory. Read the source documents before you plan anything:
 
@@ -85,7 +85,7 @@ All sub-tickets closed → BA verifies the parent feature end to end → closed 
 ## Engineering rules
 
 - **The reader never guesses.** A glyph or picture that does not match clearly is `?` or `x<n>`; a lost or stale bubble ends in "Mất tín hiệu". A wrong number on the road is worse than none. See the `bubble-reader` skill.
-- **Android 16 only, no Gradle.** Java, built by `app/build.sh`; hidden APIs by reflection with a safe failure path. App process and shell-user reader stay apart and talk only through `DataProvider`. See `android-conventions`.
+- **Android 11+ (minSdk 30, target 36), no Gradle.** Java, built by `app/build.sh`; hidden APIs by reflection with a path for each Android version and a safe failure path. App process and shell-user reader stay apart and talk only through `DataProvider`. See `android-conventions`.
 - **No new permission, exported component, library or network call** unless the ticket asks for it. Libraries are pinned with SHA-256 in `app/libs.sh`.
 - **Privacy:** only the bubble region (and the in-force column) is captured; frames stay in memory, never saved or sent.
 - **No secrets.** Never read, print or commit keys, keystores, `*.pass` files or `.env`. Release signing is human-only.
