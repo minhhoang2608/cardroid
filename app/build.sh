@@ -54,7 +54,7 @@ fi
 mapfile -t SRC < <(find src "$OUT/gen" -name '*.java')
 "$JAVA/javac" -encoding UTF-8 --release 11 -classpath "$CP" -d "$OUT/classes" "${SRC[@]}"
 mapfile -t CLS < <(find "$OUT/classes" -name '*.class')
-"$JAVA/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 $DEX --min-api 36 --lib "$JAR" \
+"$JAVA/java" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 $DEX --min-api 30 --lib "$JAR" \
   --classpath "$L/annotation.jar" --output "$OUT" "${LIBS[@]}" "${CLS[@]}"
 (cd "$OUT" && "$JAVA/jar" uf base.apk classes.dex)
 "$BT/zipalign$EXE" -f 4 "$OUT/base.apk" "$OUT/aligned.apk"

@@ -96,8 +96,10 @@ final class SlotLayer {
                 Method stack = SurfaceControl.Transaction.class.getMethod("setLayerStack",
                         SurfaceControl.class, int.class);
                 stack.invoke(t, control, display);
-                t.setLayer(control, Integer.MAX_VALUE - 10).setPosition(control, r.left, r.top)
-                        .setVisibility(control, true).apply();
+                // setPosition is public from Android 13 and hidden before, so it is looked up by name.
+                SurfaceControl.Transaction.class.getMethod("setPosition", SurfaceControl.class, float.class,
+                        float.class).invoke(t, control, (float) r.left, (float) r.top);
+                t.setLayer(control, Integer.MAX_VALUE - 10).setVisibility(control, true).apply();
                 surface = new Surface(control);
                 dirty = true;
             }

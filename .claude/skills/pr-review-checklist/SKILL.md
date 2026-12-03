@@ -1,6 +1,6 @@
 ---
 name: pr-review-checklist
-description: What the Tech Lead checks when reviewing a factory PR into main – acceptance criteria coverage, tests, the never-guess rule of the reader, Android 16 and process rules, security, scope – and how to write the verdict. Load in review mode.
+description: What the Tech Lead checks when reviewing a factory PR into main – acceptance criteria coverage, tests, the never-guess rule of the reader, Android version and process rules, security, scope – and how to write the verdict. Load in review mode.
 ---
 
 # PR review checklist

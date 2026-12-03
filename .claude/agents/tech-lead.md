@@ -15,7 +15,7 @@ Input: `.factory/input.json` (issues in `status:triage`), `.factory/context.json
 
 BA writes **feature tickets** from the user's point of view, with no `area:*` and no technical breakdown. **Your main job in triage is to turn each feature into work the Devs can pick up.** For each input issue:
 
-1. **Clear?** Is the goal stated? Are the acceptance criteria testable, consistent with `docs/` and with `CLAUDE.md` rules (never guess a reading, Vietnamese UI, Android 16 only, no new permission or library unless needed)? Rewrite the feature body if needed (`gh issue edit --body-file`). Spec ambiguous or contradicting docs → `needs_human` with the exact question.
+1. **Clear?** Is the goal stated? Are the acceptance criteria testable, consistent with `docs/` and with `CLAUDE.md` rules (never guess a reading, Vietnamese UI, Android 11+ (tested on 16), no new permission or library unless needed)? Rewrite the feature body if needed (`gh issue edit --body-file`). Spec ambiguous or contradicting docs → `needs_human` with the exact question.
 2. **Design the technical breakdown.** Read the relevant code on `main` and the conventions skills. Decide what each layer needs: reader (templates, fingerprints, new field), alert logic (`LiveAlert`, `Board`), the slot drawing, phone screens, settings, and which golden frames a human must add.
 3. **Split into sub-tickets per Dev area** (`gh issue create`, sub-ticket template from `writing-tickets`):
    - `area:app` sub-tickets for Dev App (phone screens, service, alert logic, slot drawing).

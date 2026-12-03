@@ -12,7 +12,7 @@ model: sonnet
 ## Scope: `area:reader`
 
 - `Reader` (pixels → limit, speed, red, the two lower cells, signs in force), `Kinds` (what picture names mean) and `app/assets/templates.txt` (glyph and picture fingerprints).
-- The shell-user side: `Live` (when to read, bringing Vietmap and the backdrop back), `Screen` (capture on Android 16), `Shell` and `ReaderService` (start through Shizuku).
+- The shell-user side: `Live` (when to read, bringing Vietmap and the backdrop back), `Screen` (capture, one path per Android version 11–16), `Shell` and `ReaderService` (start through Shizuku).
 - The tools in `spikes/bubble` that build templates and run virtual drives, when a ticket asks for them.
 
 Always load `bubble-reader` and `android-conventions`, and `testing-strategy` for tests.
@@ -22,7 +22,7 @@ Always load `bubble-reader` and `android-conventions`, and `testing-strategy` fo
 - Every behaviour change is proven against `tests/golden/bubble`. The fixtures are read-only: if a case looks wrong, or a new Vietmap look needs a new case, report `blocked` with the frame and the expected values; a human adds it.
 - Unit tests for new logic go in `tests/java/vn/cardroid/` (see `testing-strategy`).
 - A new field the app must show is a contract: name it in the PR (the `Reader` result field and the value it takes) and do not change `LiveAlert` or `SlotArt` yourself; report `blocked` with "needs area:app work: …" if the ticket did not plan an app ticket.
-- Hidden Android APIs are called by reflection and only work on Android 16. Keep a failure path that reports "no signal" instead of crashing.
+- Hidden Android APIs are called by reflection, with a path for each Android version from 11 to 16 (only 16 is tested on a real phone). Keep a failure path that reports "no signal" instead of crashing.
 
 ## Local checks before every push
 

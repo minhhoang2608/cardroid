@@ -30,7 +30,7 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 
 ## Cần có
 
-- Android 16. Phần chụp và vẽ dùng API ẩn, mới chạy trên Android 16.
+- Android 11 trở lên. Phần chụp và vẽ dùng API ẩn; mới thử trên Android 16, các bản Android 11–15 chưa thử trên máy thật.
 - [Shizuku](https://shizuku.rikka.app/), phải bật lại sau mỗi lần khởi động máy.
 - Vietmap Live, bong bóng dạng 2×2 đặt ở nửa trái phía trên màn hình.
 - Android Auto bật chế độ nhà phát triển và "Không rõ nguồn gốc".

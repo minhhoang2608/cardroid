@@ -261,7 +261,12 @@ public final class AlertService extends Service {
                 .setContentTitle("Cardroid đang chạy")
                 .setOngoing(true)
                 .build();
-        startForeground(KEEP_ALIVE, keepAlive, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        // The specialUse type exists from Android 14; before that no type is needed.
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            startForeground(KEEP_ALIVE, keepAlive, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(KEEP_ALIVE, keepAlive);
+        }
         // Switching between real and made-up numbers starts over.
         if (running && !INTRO.equals(action) && LIVE.equals(action) != live) {
             running = false;
