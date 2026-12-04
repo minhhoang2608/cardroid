@@ -68,17 +68,17 @@ final class Recovery {
         private long deadline;
         private boolean active;
 
-        void begin(long now) {
+        synchronized void begin(long now) {
             deadline = now + LOCATE_MS;
             active = true;
         }
 
-        boolean active() {
+        synchronized boolean active() {
             return active;
         }
 
         /** found: a frame over the backdrop read "ok". */
-        Next next(long now, boolean found, boolean black) {
+        synchronized Next next(long now, boolean found, boolean black) {
             if (!active) return Next.NONE;
             if (found && black) {
                 active = false;
