@@ -17,4 +17,9 @@ final class ScreenOff {
     static boolean locked(boolean lockPref, boolean open, boolean screenoff) {
         return lockPref && !open && !screenoff;
     }
+
+    /** The panel goes dark only in screen-off mode, on an interactive phone, outside calls, after the idle time. */
+    static boolean panelOff(boolean screenoff, boolean interactive, boolean dark, boolean inCall, boolean due) {
+        return screenoff && interactive && !dark && !inCall && due;
+    }
 }
