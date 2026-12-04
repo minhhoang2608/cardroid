@@ -3,9 +3,15 @@ package vn.cardroid;
 /** The "Tắt hẳn màn hình khi chạy" option and what it does to the touch lock. Pure, no android.*. */
 final class ScreenOff {
     static final String KEY = "screenoff";
-    static final boolean DEFAULT = false;
+    /** On unless the driver switched it off (#61); it passed on the DHU in #39. */
+    static final boolean DEFAULT = true;
 
     private ScreenOff() {
+    }
+
+    /** A saved value wins; with none saved the default applies. */
+    static boolean value(boolean hasSaved, boolean saved) {
+        return hasSaved ? saved : DEFAULT;
     }
 
     /** The lock row in settings is hidden while the screen is switched off. */

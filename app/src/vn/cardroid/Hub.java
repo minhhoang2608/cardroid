@@ -50,9 +50,10 @@ final class Hub {
         return prefs(context).getBoolean(key, true);
     }
 
-    /** Not {@link #on}: this one is off unless the user turned it on. */
+    /** Not {@link #on}: this one is on unless the user turned it off (#61). */
     static boolean screenOff(Context context) {
-        return prefs(context).getBoolean(SCREENOFF, ScreenOff.DEFAULT);
+        android.content.SharedPreferences p = prefs(context);
+        return ScreenOff.value(p.contains(SCREENOFF), p.getBoolean(SCREENOFF, ScreenOff.DEFAULT));
     }
 
     static boolean readerAlive() {
