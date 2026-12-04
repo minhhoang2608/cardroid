@@ -1,0 +1,15 @@
+{
+  "name": "Full-screen frame: Vietmap bubble at 100% size on the right edge, over the black screen",
+  "frame": "real-25-size100-right-normal-60-0kmh-50-none.png",
+  "expected": {
+    "found": true,
+    "red": false,
+    "limit": "60",
+    "speed": "0",
+    "sign": "50",
+    "signDistance": "134m",
+    "camera": "-",
+    "cameraDistance": "--",
+    "extras": []
+  }
+}

@@ -44,3 +44,9 @@ Only the keys present in `expected` are compared, so a case can pin just what it
 - `empty-no-bubble`: the black screen alone.
 
 Add a case when Vietmap shows something the reader gets wrong: save the frame (the reader's debug capture), write the JSON by hand from what the frame shows, and run `tests/run.sh golden`.
+
+## `bubble-sizes/`
+
+Full-screen frames (1080×2340, the whole phone screen over Cardroid's black screen) of the Vietmap bubble at Vietmap's 100 %, 150 % and 200 % sizes, anchored to the right edge. At 150 % and 200 % the bubble's right edge is cut off by the screen border. Same JSON format as `bubble/`. Captured on the Galaxy M15 with Vietmap Live 3.4.5 on 2026-12-04, expected values checked by eye.
+
+They are kept apart from `bubble/` until the reader can find the bubble anywhere and at every size (#59). The golden runner does not read this folder yet.
