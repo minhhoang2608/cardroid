@@ -24,11 +24,58 @@ final class Screen {
     private static Method listener;
     private static Class<?> builder;
     private static IBinder token;
+    /** Vietmap's uid, or -1 when the capture takes the whole screen. */
+    private static int uid = -1;
+    private static Method setUid;
 
     private Screen() {
     }
 
+    static String mode() {
+        return uidMode() ? Layers.UID : Layers.FULL;
+    }
+
+    static boolean uidMode() {
+        return uid >= 0 && setUid != null;
+    }
+
     static void init() throws Exception {
+        initPath();
+        uid = path == OLD ? -1 : vietmapUid();
+        setUid = null;
+        if (uid >= 0 && path != OLD) {
+            try {
+                setUid = builder.getMethod("setUid", long.class);
+            } catch (ReflectiveOperationException e) {
+                // this version cannot filter by uid
+            }
+        }
+        Live.log("capture: path=" + path + " mode=" + mode() + (uidMode() ? " uid=" + uid : ""));
+    }
+
+    private static int vietmapUid() {
+        try {
+            Object pm = Class.forName("android.content.pm.IPackageManager$Stub").getMethod("asInterface",
+                    IBinder.class).invoke(null, Class.forName("android.os.ServiceManager")
+                    .getMethod("getService", String.class).invoke(null, "package"));
+            Class<?> c = Class.forName("android.content.pm.IPackageManager");
+            for (Object flags : new Object[] {0L, 0}) {
+                try {
+                    Class<?> t = flags instanceof Long ? long.class : int.class;
+                    int u = (Integer) c.getMethod("getPackageUid", String.class, t, int.class).invoke(pm,
+                            "vn.vietmap.live", flags, 0);
+                    if (u >= 0) return u;
+                } catch (ReflectiveOperationException e) {
+                    // other signature
+                }
+            }
+        } catch (Throwable e) {
+            // fall back to the shell
+        }
+        return Layers.uid(Live.sh("cmd package list packages -U vn.vietmap.live"), "vn.vietmap.live");
+    }
+
+    private static void initPath() throws Exception {
         for (String p : new String[] {"android.window.ScreenCaptureInternal", "android.window.ScreenCapture"}) {
             try {
                 initWindow(p);
@@ -66,10 +113,33 @@ final class Screen {
     }
 
     static Bitmap shot(Rect area) throws Exception {
+        if (uidMode()) {
+            try {
+                Bitmap b = grab(area, true);
+                if (b != null) {
+                    int w = b.getWidth(), h = b.getHeight();
+                    int[] px = new int[w * h];
+                    b.getPixels(px, 0, w, 0, 0, w, h);
+                    Layers.composite(px, BlackActivity.BACKDROP);
+                    b.setPixels(px, 0, w, 0, 0, w, h);
+                    return b;
+                }
+            } catch (Throwable e) {
+                Live.log("capture: uid failed, full screen: " + e);
+                setUid = null;
+                return grab(area, false);
+            }
+            setUid = null;
+            Live.log("capture: uid failed, full screen: no buffer");
+        }
+        return grab(area, false);
+    }
+
+    private static Bitmap grab(Rect area, boolean byUid) throws Exception {
         if (path == OLD) {
             Bitmap hardware = (Bitmap) capture.invoke(null, area, area.width(), area.height(), 0);
             if (hardware == null) return null;
-            Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+            Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, byUid);
             hardware.recycle();
             return copy;
         }
@@ -77,10 +147,12 @@ final class Screen {
         if (path == ARGS) {
             Object b = builder.getConstructor(IBinder.class).newInstance(token);
             builder.getMethod("setSourceCrop", Rect.class).invoke(b, area);
+            if (byUid) setUid.invoke(b, (long) uid);
             buffer = capture.invoke(null, builder.getMethod("build").invoke(b));
         } else {
             Object b = builder.getConstructor().newInstance();
             builder.getMethod("setSourceCrop", Rect.class).invoke(b, area);
+            if (byUid) setUid.invoke(b, (long) uid);
             Object sync = listener.invoke(null);
             capture.invoke(windows, 0, builder.getMethod("build").invoke(b), sync);
             Method get = sync.getClass().getMethod("getBuffer");
@@ -89,7 +161,7 @@ final class Screen {
         }
         if (buffer == null) return null;
         Bitmap hardware = (Bitmap) buffer.getClass().getMethod("asBitmap").invoke(buffer);
-        Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+        Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, byUid);
         hardware.recycle();
         ((android.hardware.HardwareBuffer) buffer.getClass().getMethod("getHardwareBuffer")
                 .invoke(buffer)).close();
