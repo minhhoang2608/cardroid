@@ -6,6 +6,18 @@ final class ScreenOffTest {
     }
 
     static void run() {
+        Check.test("darkIgnoresUserActivityWhenTouchRead", () -> {
+            Check.ok("activity, no tap", !ScreenOff.panelOn(true, true, true, 0, 5_000, 1_000, 0, 0));
+            Check.ok("double tap after dark", ScreenOff.panelOn(true, true, true, 3_000, 5_000, 1_000, 0, 0));
+            Check.ok("lit", !ScreenOff.panelOn(true, false, true, 3_000, 5_000, 1_000, 0, 0));
+            Check.ok("option off", !ScreenOff.panelOn(false, true, true, 3_000, 5_000, 1_000, 0, 0));
+        });
+        Check.test("tapBeforeDarkIgnored", () -> Check.ok("old tap", !ScreenOff.panelOn(true, true, true, 900, 5_000, 1_000, 0, 0)));
+        Check.test("darkFallbackWithoutTouchDevice", () -> {
+            Check.ok("touch lights", ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 0, 0));
+            Check.ok("power window ignored", !ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 4_000, 6_000));
+        });
+        Check.test("screenOffSubtitle", () -> Check.eq("text", ScreenOff.SUBTITLE, "Chạm 2 lần hoặc bấm nút nguồn để sáng lại"));
         boolean[] both = {false, true};
         Check.test("guardOnWhenDark", () -> {
             Check.ok("fresh", ScreenOff.guardWanted(true, true, true, 0));

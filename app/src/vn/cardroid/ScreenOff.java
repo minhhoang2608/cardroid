@@ -65,6 +65,19 @@ final class ScreenOff {
         return screenoff && dark && PowerKey.touchCounts(touchAt, darkAt, ignoreFrom, ignoreUntil);
     }
 
+    /** The option's subtitle on the phone screen (#72). */
+    static final String SUBTITLE = "Chạm 2 lần hoặc bấm nút nguồn để sáng lại";
+
+    /**
+     * With the touchscreen read, only a double tap after the panel went dark lights it; user activity from
+     * activity starts, injected keys or the locate step is no touch (#72). Without it: the old rule.
+     */
+    static boolean panelOn(boolean screenoff, boolean dark, boolean touchRead, long tapAt, long touchAt, long darkAt,
+            long ignoreFrom, long ignoreUntil) {
+        if (!touchRead) return panelOn(screenoff, dark, touchAt, darkAt, ignoreFrom, ignoreUntil);
+        return screenoff && dark && tapAt > darkAt;
+    }
+
     /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
     static After afterPower(boolean wasDark) {
         return wasDark ? After.LIT : After.DARK;
