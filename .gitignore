@@ -10,3 +10,7 @@ build/
 node_modules/
 .claude/settings.local.json
 .env
+
+# Video renders and drafts (not committed)
+video/Cardroid-huong-dan-*.mp4
+video/tiktok/
