@@ -96,6 +96,11 @@ final class ScreenOff {
         return screenoff && dark && triggered;
     }
 
+    /** After a recovery in screen-off mode: stay dark only if it was dark and the car is still there (#86). */
+    static After afterRecover(boolean screenoff, boolean darkBefore, boolean mayDark) {
+        return screenoff && darkBefore && mayDark ? After.DARK : After.LIT;
+    }
+
     /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
     static After afterPower(boolean wasDark) {
         return wasDark ? After.LIT : After.DARK;

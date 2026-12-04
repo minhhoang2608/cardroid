@@ -60,9 +60,52 @@ final class PowerKey {
         return new String[] {"wake", "on"};
     }
 
-    /** The focus line names an Android Auto (gearhead) activity. */
-    static boolean carActivity(String focus) {
-        return focus != null && focus.contains("com.google.android.projection.gearhead/");
+    /** The injected power key that undoes Android Auto's own "phone screen off" mode (#86). */
+    static final String POWER_KEY = "input keyevent KEYCODE_POWER";
+    /** How long to look for Android Auto's blanking activity after a press, and how often (ms). */
+    static final long CAR_POLL_MS = 1_000;
+    static final long CAR_POLL_STEP_MS = 200;
+    /** Bubble-lost recovery stays quiet this long after a press (ms). */
+    static final long QUIET_MS = 8_000;
+
+    /** The focus lines name Android Auto's virtual-device activity, the one that blanks the phone screen. */
+    static boolean carBlanking(String focus) {
+        return focus != null && focus.contains("com.google.android.projection.gearhead/")
+                && focus.contains("CarVirtualDeviceActivity");
+    }
+
+    /** Sleeps without real time in tests. */
+    interface Sleeper {
+        void sleep(long ms);
+    }
+
+    /** Polls the focus until Android Auto's blanking activity shows, for at most totalMs. */
+    static boolean awaitCarBlanking(java.util.function.Supplier<String> focus, Sleeper sleeper, long totalMs, long stepMs) {
+        long waited = 0;
+        while (true) {
+            if (carBlanking(focus.get())) return true;
+            if (waited >= totalMs) return false;
+            sleeper.sleep(stepMs);
+            waited += stepMs;
+        }
+    }
+
+    /**
+     * Steps for a press on an awake phone. With Android Auto's blanking confirmed, one injected power key
+     * undoes it; a dark target switches the panel off first so no flash shows. Otherwise nothing is injected.
+     */
+    static String[] pressSteps(boolean asleep, boolean carBlanking, Action target) {
+        if (asleep) return wakeOrder(target);
+        if (carBlanking) {
+            if (target == Action.DARK) return new String[] {"off", "power", "off"};
+            return new String[] {"power", "on"};
+        }
+        return new String[] {target == Action.DARK ? "off" : "on"};
+    }
+
+    /** True while a recent power press may have hidden the bubble. */
+    static boolean recoveryQuiet(long nowUptime, long pressAt) {
+        return pressAt > 0 && nowUptime - pressAt < QUIET_MS;
     }
 
     static long ignoreUntil(long pressAt) {
