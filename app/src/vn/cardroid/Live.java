@@ -27,7 +27,8 @@ public final class Live {
     private static long lastWake;
     private static long wakeAt;
     private static final int STRIP = 40;
-    private static final Rect WIDE = new Rect(0, 100, 700, 1500);
+    /** The whole display, learned once: the bubble may sit anywhere on it while the backdrop is up. */
+    private static Rect wide;
 
     private static Object activityManager;
     private static Object provider;
@@ -213,6 +214,33 @@ public final class Live {
         return backdrop(px, w, h, 0, 20) && backdrop(px, w, h, h - 10, h);
     }
 
+    /** The whole display, from "wm size" (the override wins over the physical size); 1080x2340 when unreadable. */
+    private static Rect wide() {
+        if (wide == null) {
+            int w = 1080;
+            int h = 2340;
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)x(\\d+)").matcher(sh("wm size"));
+            while (m.find()) {
+                w = Integer.parseInt(m.group(1));
+                h = Integer.parseInt(m.group(2));
+            }
+            wide = new Rect(0, 0, w, h);
+        }
+        return wide;
+    }
+
+    /** Rows just above and below the box, over its width, are backdrop: nothing else covers the bubble. */
+    private static boolean around(int[] px, int w, int h, int[] box) {
+        int from = Math.max(0, box[0]);
+        int to = Math.min(w, box[2]);
+        for (int[] rows : new int[][] {{box[1] - 12, box[1] - 4}, {box[3] + 4, box[3] + 12}}) {
+            for (int y = Math.max(0, rows[0]); y < Math.min(h, rows[1]); y += 2) {
+                for (int x = from; x < to; x += 5) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
+            }
+        }
+        return true;
+    }
+
     private static boolean column(int[] px, int w, int x, int from, int to) {
         for (int y = from; y < to; y += 3) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
         return true;
@@ -228,6 +256,11 @@ public final class Live {
 
     /** Reads one area; sets lastState and, when a bubble was found, last. */
     private static void look(Reader reader, Rect area) throws Exception {
+        look(reader, area, false);
+    }
+
+    /** The wide look cannot demand a clear strip at the screen edge (status bar, buttons): it checks around the box. */
+    private static void look(Reader reader, Rect area, boolean everywhere) throws Exception {
         last = null;
         lastEdge = false;
         lastState = "none";
@@ -238,9 +271,10 @@ public final class Live {
         int[] px = new int[w * h];
         shot.getPixels(px, 0, w, 0, 0, w, h);
         shot.recycle();
-        boolean clear = backdrop(px, w, h, 0, h);
-        Reader.Result r = clear || signEdge(px, w, h) ? reader.read(px, w, h) : null;
-        if (r != null && !clear && r.found) {
+        boolean clear = !everywhere && backdrop(px, w, h, 0, h);
+        Reader.Result r = clear || everywhere || signEdge(px, w, h) ? reader.read(px, w, h) : null;
+        if (everywhere && r != null) clear = !r.found || around(px, w, h, r.box);
+        if (!everywhere && r != null && !clear && r.found) {
             // The left edge of a sign beside the bubble: everything else in the strip must be backdrop.
             int from = r.box[1];
             int to = Math.min(h, r.box[3] + 12);
@@ -362,7 +396,7 @@ public final class Live {
                 r = last;
                 if (r == null && Recovery.wide(black, locator.active(), frames)) {
                     // The bubble may have been moved: over the full backdrop it can be found anywhere.
-                    look(reader, WIDE);
+                    look(reader, wide(), true);
                     if (last != null) {
                         state = lastState;
                         r = last;

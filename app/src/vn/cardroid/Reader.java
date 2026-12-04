@@ -100,7 +100,8 @@ final class Reader {
         double s = (box[2] - box[0]) / 357.0;
         int x = box[0];
         int y = box[1];
-        int back = px[(int) Math.round(y + 180 * s) * w + (int) Math.round(x + 178 * s)];
+        int backX = (int) Math.round(x + 178 * s);
+        int back = backX < w ? px[(int) Math.round(y + 180 * s) * w + backX] : 0;
         r.red = (back >> 16 & 255) > 90 && (back >> 16 & 255) > 2 * (back >> 8 & 255);
         r.limit = sign(x + 94 * s, y + 96 * s, 68 * s);
         r.speed = text(area(x + 170 * s, y + 40 * s, x + 345 * s, y + 108 * s), false);
@@ -116,8 +117,11 @@ final class Reader {
     }
 
     /**
-     * The divider is the only long, flat line that differs from what is above it; it spans the bubble.
-     * The bubble background is dark normally and red over the limit, so only contrast is used.
+     * The divider is a long, flat line that differs from what is above it and starts at the bubble's left edge.
+     * The bubble background is dark normally and red over the limit, so only contrast is used. The scale is
+     * never taken from the divider's length alone (the screen edge can cut it off): a scale is accepted only
+     * when the top and bottom borders of the bubble sit where that scale puts them. A flat line that is not
+     * a divider (the top border, a button outline) passes for no scale, so the scan goes on.
      */
     private int[] findBox() {
         for (int y = 6; y < h; y++) {
@@ -133,17 +137,62 @@ final class Reader {
                     run++;
                 } else {
                     if (run >= 300) {
-                        int x0 = x - run;
-                        double s = run / 357.0;
-                        int top = (int) Math.round(y - 194 * s);
-                        if (top < 0 || top + 391 * s > h) return null;
-                        return new int[] {x0, top, x};
+                        int[] box = fit(x - run, y, x);
+                        if (box != null) return box;
                     }
                     run = 0;
                 }
             }
         }
         return null;
+    }
+
+    /** The box for a divider run from x0 to x1 (exclusive) on row y, or null when no scale fits. */
+    private int[] fit(int x0, int y, int x1) {
+        double s0 = (x1 - x0) / 357.0;
+        if (x1 < w && borders(x0, y, s0)) return box(x0, y, s0, x1);
+        double sum = 0;
+        int n = 0;
+        for (int i = 0; i <= 250; i++) {
+            double s = 0.6 + i * 0.01;
+            if (x0 + 357 * s < x1 - 3 || (x1 < w && x0 + 357 * s > x1 + 3)) continue;
+            if (borders(x0, y, s)) {
+                sum += s;
+                n++;
+            }
+        }
+        if (n == 0) return null;
+        double s = sum / n;
+        return box(x0, y, s, (int) Math.round(x0 + 357 * s));
+    }
+
+    private int[] box(int x0, int y, double s, int x1) {
+        int top = (int) Math.round(y - 194 * s);
+        return new int[] {x0, top, x1};
+    }
+
+    /** True when a bright border line lies near both the top and the bottom of a bubble of scale s. */
+    private boolean borders(int x0, int y, double s) {
+        int top = (int) Math.round(y - 194 * s);
+        int bottom = (int) Math.round(y + 197 * s);
+        if (top < 14 || bottom + 14 >= h) return false;
+        int from = (int) Math.round(x0 + 130 * s);
+        int to = (int) Math.min(w, Math.round(x0 + 230 * s));
+        if (to - from < 20) return false;
+        int hit = 0;
+        int total = 0;
+        for (int x = from; x < to; x += 2) {
+            total++;
+            if (edge(x, top, -12) && edge(x, bottom, 12)) hit++;
+        }
+        return hit * 10 >= total * 9;
+    }
+
+    /** A line within 4 rows of y is much brighter than the row 12 away on the outer side. */
+    private boolean edge(int x, int y, int outer) {
+        int base = luma(px[(y + outer) * w + x]);
+        for (int d = -4; d <= 4; d++) if (luma(px[(y + d) * w + x]) - base > 30) return true;
+        return false;
     }
 
     private static int[] area(double x0, double y0, double x1, double y1) {
@@ -372,6 +421,8 @@ final class Reader {
 
     /** Columns of ink become glyphs; each is matched against the templates. */
     private String text(int[] a, boolean darkInk) {
+        // A cell cut off by the screen edge would give half a number: never guess.
+        if (a[0] < 0 || a[1] < 0 || a[2] > w || a[3] > h) return "?";
         int x0 = Math.max(0, a[0]);
         int y0 = Math.max(0, a[1]);
         int aw = Math.min(w, a[2]) - x0;
