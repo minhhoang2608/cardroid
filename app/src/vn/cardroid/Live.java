@@ -43,6 +43,7 @@ public final class Live {
     private static int attempts;
     /** Power key (#71): presses counted by a reader thread; true while the key device is being read. */
     private static volatile boolean powerKeys;
+    private static long liftSeen = ScreenOff.LIFT_UNSEEN;
     /** Double tap (#72): taps counted by a reader thread; true while the touchscreen is being read. */
     private static volatile boolean touchRead;
     private static volatile int doubleTaps;
@@ -290,6 +291,14 @@ public final class Live {
     }
 
     /** One power press: wake if Android slept, leave Android Auto's screen, then dark or lit as asked. */
+    /** Stores the app's lift count; true when it moved since the last answer (#78). */
+    private static boolean liftSeen(Bundle order) {
+        long now = order.getLong("lift");
+        boolean triggered = ScreenOff.liftTriggered(liftSeen, now);
+        liftSeen = now;
+        return triggered;
+    }
+
     private static void powerPressed(PowerKey.Action target, IdleTimer idle) {
         if (recovering) return;
         recovering = true;
@@ -587,6 +596,7 @@ public final class Live {
             long now = System.currentTimeMillis();
             if (!active) {
                 Bundle order = exchange(new Bundle());
+                if (order != null) liftSeen(order);
                 if (order == null || !order.getBoolean("want")) {
                     if (order != null && opened && order.getInt("car") != 2) {
                         // Alerts were switched off by hand earlier; the car is gone now.
@@ -701,6 +711,7 @@ public final class Live {
                 lastSent = now;
             }
             if (order != null) {
+                boolean lifted = liftSeen(order);
                 asked = order.getBoolean("retry");
                 patch = order.getParcelable("patch");
                 overlay = order.getBoolean("overlay");
@@ -724,6 +735,10 @@ public final class Live {
                     screenoffWakeAt = 0;
                 }
                 long upNow = android.os.SystemClock.uptimeMillis();
+                if (ScreenOff.liftLights(screenoff, Panel.dark(), lifted) && Panel.on()) {
+                    log("panel on (lift)");
+                    idle.touched(upNow);
+                }
                 if (ev == ScreenOff.Event.CALL_LIGHT) {
                     if (Panel.on()) log("panel on (call)");
                 } else if (ev == ScreenOff.Event.CALL_ENDED) {
