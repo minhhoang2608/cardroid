@@ -35,6 +35,8 @@ final class Hub {
     /** The reader holds the panel dark (screen-off mode), and when it said so. */
     static volatile boolean panelDark;
     static volatile long panelDarkSeen = Long.MIN_VALUE / 2;
+    /** The reader captures only Vietmap's layers (#75): no patch is needed. */
+    static volatile boolean layersUid;
     /** BlackActivity is in front. */
     static volatile boolean blackShown;
     /** A wireless hiccup must not close and reopen everything. */

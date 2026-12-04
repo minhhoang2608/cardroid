@@ -370,6 +370,12 @@ public final class Live {
 
     private static final Diag.Tracker tracker = new Diag.Tracker();
     private static DiagLog.Entry pending;
+    /** Uid capture (#75): the last box seen, how many looks in a row missed, and the CPU time of the looks. */
+    private static int[] lastBox;
+    private static int misses;
+    private static final Search.Meter meter = new Search.Meter();
+    private static long meterFrames;
+
     /** True until the app has answered the first tick after a start, so it clears its diagnostics list. */
     private static boolean freshStart;
     private static boolean lastEdge;
@@ -415,6 +421,54 @@ public final class Live {
         lastState = "ok";
         r.box = new int[] {area.left + r.box[0], area.top + r.box[1], area.left + r.box[2], area.top + r.box[3]};
         last = r;
+    }
+
+    /** Uid capture: a crop around the last box; when it misses, the whole screen in the same frame. */
+    private static void searchUid(Reader reader) throws Exception {
+        Rect d = wide();
+        int[] region = Search.region(lastBox, misses, d.width(), d.height());
+        boolean fullLook = Search.full(region, d.width(), d.height());
+        lookUid(reader, region, fullLook);
+        if (lastState.equals(Search.OK)) {
+            lastBox = last.box;
+            misses = 0;
+            return;
+        }
+        if (!fullLook) {
+            lookUid(reader, new int[] {0, 0, d.width(), d.height()}, true);
+            if (lastState.equals(Search.OK)) {
+                lastBox = last.box;
+                misses = 0;
+                return;
+            }
+        }
+        misses++;
+    }
+
+    private static void lookUid(Reader reader, int[] region, boolean fullLook) throws Exception {
+        long cpu = android.os.Debug.threadCpuTimeNanos();
+        last = null;
+        lastEdge = false;
+        lastState = "none";
+        Rect area = new Rect(region[0], region[1], region[2], region[3]);
+        Bitmap shot = Screen.shot(area);
+        if (shot != null) {
+            int w = shot.getWidth();
+            int h = shot.getHeight();
+            int[] px = new int[w * h];
+            shot.getPixels(px, 0, w, 0, 0, w, h);
+            shot.recycle();
+            Search.Judged j = Search.judge(reader, px, w, h, BlackActivity.BACKDROP);
+            lastState = j.state;
+            if (j.result != null) {
+                Reader.Result r = j.result;
+                r.box = new int[] {area.left + r.box[0], area.top + r.box[1], area.left + r.box[2],
+                        area.top + r.box[3]};
+                last = r;
+            }
+        }
+        meter.add(fullLook, android.os.Debug.threadCpuTimeNanos() - cpu);
+        if (++meterFrames % 240 == 0) log(meter.line());
     }
 
     /** From adb: CLASSPATH=apk app_process / vn.cardroid.Live apk */
@@ -511,15 +565,22 @@ public final class Live {
                 log("start, car=" + order.getInt("car"));
                 sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
                 // Vietmap must show its bubble again after our patch exists, so it ends up on top.
-                recover("start", true, true, screenoff, Recovery.locate(screenoff, boxKnown, "ok"));
+                recover("start", true, true, screenoff, Recovery.locate(screenoff, boxKnown, "ok", Screen.uidMode()));
             }
             String state = "none";
             Reader.Result r = null;
             try {
-                look(reader, crop(patch));
-                state = lastState;
-                r = last;
-                if (r == null && Recovery.wide(black, locator.active(), frames)) {
+                if (Screen.uidMode()) {
+                    searchUid(reader);
+                    state = lastState;
+                    r = last;
+                } else {
+                    lastBox = null;
+                    look(reader, crop(patch));
+                    state = lastState;
+                    r = last;
+                }
+                if (!Screen.uidMode() && r == null && Recovery.wide(black, locator.active(), frames)) {
                     // The bubble may have been moved: over the full backdrop it can be found anywhere.
                     look(reader, wide(), true);
                     if (last != null) {
@@ -547,6 +608,7 @@ public final class Live {
                 Bundle data = new Bundle();
                 data.putString("state", (recovering || locator.active()) && !state.equals("ok") ? "recovering" : state);
                 data.putLong("seen", now);
+                data.putString("layers", Screen.mode());
                 if (r != null) {
                     data.putIntArray("box", r.box);
                     data.putBoolean("red", r.red);
@@ -614,7 +676,7 @@ public final class Live {
                     idle.start(upNow);
                     Panel.hold(awake);
                     log("car back");
-                    recover("reconnect", true, true, true, Recovery.locate(true, boxKnown, "ok"));
+                    recover("reconnect", true, true, true, Recovery.locate(true, boxKnown, "ok", Screen.uidMode()));
                 }
                 if (order.getBoolean("want") && Recovery.blackChecks(screenoff)
                         && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
@@ -734,7 +796,7 @@ public final class Live {
                 nextRecover = now + Math.min(60_000, 10_000L * attempts);
                 recover(asked ? "asked" : state + " #" + attempts,
                         asked || overlay || state.equals("nobubble"), asked, screenoff,
-                        Recovery.locate(screenoff, boxKnown, state));
+                        Recovery.locate(screenoff, boxKnown, state, Screen.uidMode()));
             }
             if (frames % 2400 == 1) log("frames=" + frames + " cpu ms="
                     + android.os.Process.getElapsedCpuTime() + " " + lastKey);
