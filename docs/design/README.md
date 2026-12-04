@@ -1,12 +1,23 @@
 # Cardroid – design references
 
-These files are exported from the claude.ai design canvas "Màn hình Cardroid" (<https://claude.ai/artifact/As5j5zDPoy1pzHSU5BUntA>, exported 02/12/2026), so agents can use the real markup and colours. The canvas stays the source of truth; re-export when it changes.
+These files are exported from the claude.ai design canvas "Màn hình Cardroid" (<https://claude.ai/artifact/As5j5zDPoy1pzHSU5BUntA>, exported 04/12/2026), so agents can use the real markup and colours. The canvas stays the source of truth; re-export when it changes.
 
 ## How to read the files
 
 Each `screens/<Name>.dc.html` is one board, written as plain HTML with **inline CSS** inside `<x-dc>…</x-dc>`. Ignore the `support.js` line and the `<script type="text/x-dc">` block: they are canvas plumbing. `screens/canvas.json` holds the board titles, positions and the notes written beside them.
 
 The app has no XML layouts: phone screens are built in code with `Ui` (`app/src/vn/cardroid/Ui.java`) and the car slot is drawn by `SlotArt`. Translate the CSS to those, do not copy it. Numbers in the boards are sample data. UI strings are Vietnamese, as shown.
+
+## Proposed (version 2, not built yet)
+
+From `docs/plan.md` backlog item 1 and the "Cần bàn" section. Build only what a ticket asks for.
+
+| Board | File | Will touch |
+| --- | --- | --- |
+| Version 2: trang chính (new option "Tắt hẳn màn hình khi chạy" in place of "Khoá chạm ở màn hình đen") | `screens/V2Home.dc.html` | `MainActivity`, `Hub` |
+| Version 2: màn hình tắt hẳn khi chạy (panel off, the bubble is still drawn and read) | `screens/V2Off.dc.html` | `Live`, `Screen` |
+| Version 2: chạm hoặc bấm nguồn, máy hiện bình thường (home screen, patch under the bubble, no black screen) | `screens/V2Wake.dc.html` | `Live`, `Patch` |
+| Cần bàn: bong bóng mọi chỗ, mọi cỡ (discussion only, no ticket) | `screens/V2Find.dc.html` | `Reader`, `Live` |
 
 ## Car screen (current, version 1)
 

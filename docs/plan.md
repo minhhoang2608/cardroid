@@ -1,6 +1,6 @@
 # Cardroid – Kế hoạch sản phẩm
 
-Cập nhật: 03/12/2026 · Bản hiện tại: **1.1.0** · Tài liệu này do người viết. BA đọc nó để tạo ticket; agent không sửa.
+Cập nhật: 04/12/2026 · Bản hiện tại: **1.1.0** · Tài liệu này do người viết. BA đọc nó để tạo ticket; agent không sửa.
 
 ## Mục tiêu
 
@@ -69,8 +69,23 @@ Bộ đọc khoảng 10% một nhân CPU và 88 MB, app 60 MB. Chụp 19 ms, đ�
 
 Thứ tự là thứ tự ưu tiên. Mục nào có **(cần người)** thì phải có thao tác hoặc dữ liệu từ người trước (ghi chú trong ticket), BA vẫn tạo ticket nhưng ghi rõ.
 
-1. **Biển tốc độ tối thiểu** **(cần người)**: chưa thấy Vietmap đưa biển này vào bong bóng. Khi có ảnh chụp thật, người thêm ca golden; sau đó bộ đọc nhận và ô vẽ biển xanh tròn với số.
-2. **Thử trên Android 11–15** **(cần người)**: 1.1.0 đã có đường chụp và gọi riêng cho từng bản Android nhưng mới thử trên Android 16. Cần một máy Android 11–15 thật để xem: bộ đọc chụp được bong bóng, Android Auto có màn hình "Dashboard" để vẽ ô, mẫu chữ số đọc đúng ở mật độ màn hình khác. Lỗi tìm thấy thì tạo ticket sửa.
+1. **Tắt hẳn màn hình khi chạy, bỏ màn hình đen**: hiện suốt chuyến đi điện thoại để màn hình đen sáng nhẹ, có khoá chạm. Thay bằng: Cardroid tắt hẳn tấm màn nhưng Android vẫn coi màn đang bật, nên Vietmap vẫn vẽ bong bóng và bộ đọc vẫn đọc. Sáng màn lên thì điện thoại hiện như bình thường (màn hình chính hoặc app đang mở), không có màn hình đen. Đã thử trên M15 (04/12/2026, chưa thử trên xe): màn tối hẳn, vẫn đọc được bong bóng trên màn hình đen; để tắt 90 giây Samsung không tự bật lại. Chưa thử: tắt màn khi đang ở màn hình chính hoặc app khác.
+   - Nối Android Auto: mở Vietmap để bong bóng hiện, rồi về màn hình chính (bong bóng không hiện khi Vietmap ở trên cùng), rồi tắt tấm màn. Bộ đọc dùng miếng nền mờ dưới bong bóng như khi dùng app khác hiện nay.
+   - 15 giây không ai chạm thì tấm màn tắt. Chạm vào màn hình thì sáng lại ngay. Bấm nút nguồn một lần thì sáng lại trong khoảng 1 giây, không bắt người dùng bấm hai lần. Không chạm 15 giây thì tắt lại.
+   - Chạm khi màn đang tối là người dùng muốn dùng điện thoại: cú chạm đi tới app bên dưới như bình thường, không chặn. Bong bóng còn hiện thì bộ đọc vẫn đọc dù đang mở app nào. App khác che bong bóng hoặc Vietmap lên trên cùng thì tự khôi phục như hiện nay.
+   - Điện thoại không tự ngủ theo thời gian chờ màn hình trong lúc chạy (trước đây màn hình đen giữ việc này).
+   - Tấm màn luôn bật lại khi: chuông reo hoặc đang gọi, ngắt xe, tắt cảnh báo trên xe, tắt tuỳ chọn này. Nếu bộ đọc chết lúc tấm màn đang tắt thì bấm nút nguồn vẫn làm màn sáng lại bình thường.
+   - Tuỳ chọn mới trên trang chính "Tắt hẳn màn hình khi chạy", mặc định tắt cho tới khi thử xong trên xe. Bật thì không dùng màn hình đen và khoá chạm (tuỳ chọn "Khoá chạm ở màn hình đen" ẩn đi). Tắt thì giữ như hiện nay. Khi đã thử ổn trên xe thì bỏ hẳn màn hình đen, khoá chạm và để cách mới là mặc định (ticket sau, người quyết).
+   - Chỉ dùng được khi điện thoại không đặt mã khoá màn hình, giống phần còn lại của app.
+   - Cần thử trên xe **(cần người)**: tắt suốt một chuyến đi, chạm, nút nguồn, cuộc gọi, nghe nhạc, ngắt và nối lại xe.
+2. **Biển tốc độ tối thiểu** **(cần người)**: chưa thấy Vietmap đưa biển này vào bong bóng. Khi có ảnh chụp thật, người thêm ca golden; sau đó bộ đọc nhận và ô vẽ biển xanh tròn với số.
+3. **Thử trên Android 11–15** **(cần người)**: 1.1.0 đã có đường chụp và gọi riêng cho từng bản Android nhưng mới thử trên Android 16. Cần một máy Android 11–15 thật để xem: bộ đọc chụp được bong bóng, Android Auto có màn hình "Dashboard" để vẽ ô, mẫu chữ số đọc đúng ở mật độ màn hình khác. Lỗi tìm thấy thì tạo ticket sửa.
+
+## Cần bàn (chưa tạo ticket)
+
+- **Tự tìm bong bóng ở mọi vị trí và mọi kích thước**: hiện bộ đọc chỉ nhận bong bóng 2×2 ở cỡ mặc định trở lên. Trên màn hình đen, nó dò vùng phía trên bên trái (khoảng 2/3 chiều ngang và 2/3 chiều cao màn hình); khi đang mở app khác thì chỉ nhìn chỗ bong bóng vừa ở. Muốn: người dùng đặt bong bóng ở đâu, chọn cỡ nào trong Vietmap cũng đọc được, nên không phải chỉnh bong bóng cho vừa Cardroid.
+  - Cần người: ảnh chụp thật của từng cỡ bong bóng Vietmap cho phép (và từng kiểu nếu có), làm ca golden. Chưa rõ Vietmap có mấy cỡ và cỡ nhỏ nhất bao nhiêu; cỡ càng nhỏ thì chữ số càng ít điểm ảnh, dễ đọc ra "?".
+  - Còn phải chốt: dò cả màn hình chỉ khi màn hình đen đang mở (để không chụp nội dung riêng của app khác); khi mở app khác vẫn chỉ chụp chỗ bong bóng. Dò cả màn mỗi giây một lần, sau đó chỉ chụp vùng bong bóng 4 lần mỗi giây để giữ CPU như cũ.
 
 ## Không làm (đã loại)
 
@@ -80,6 +95,7 @@ Thứ tự là thứ tự ưu tiên. Mục nào có **(cần người)** thì ph
 - Popup thường trực: che bản đồ.
 - Thẻ thông báo kiểu tin nhắn làm cách chính: luôn có hai nút, chữ bị cắt. Chỉ giữ làm dự phòng.
 - Hỗ trợ Android dưới 11, iOS, root: ngoài phạm vi.
+- Dùng khi điện thoại có mã khoá hoặc vân tay: máy đã khoá thì bong bóng Vietmap không hiện, kể cả dưới màn hình đen, và quyền shell không mở khoá được (đã thử trên M15, 04/12/2026). Giữ yêu cầu không đặt mã khoá màn hình.
 
 ## Giới hạn đã biết
 

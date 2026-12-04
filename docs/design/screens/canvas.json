@@ -114,9 +114,41 @@
    "w": 1080,
    "h": 1160,
    "title": "Version 1: các trạng thái của ô 2×3"
+  },
+  "V2Home.dc.html": {
+   "x": 0,
+   "y": -3600,
+   "w": 390,
+   "h": 1024,
+   "title": "Version 2: trang chính"
+  },
+  "V2Off.dc.html": {
+   "x": 470,
+   "y": -3600,
+   "w": 390,
+   "h": 844,
+   "title": "Version 2: màn hình tắt hẳn khi chạy"
+  },
+  "V2Wake.dc.html": {
+   "x": 940,
+   "y": -3600,
+   "w": 390,
+   "h": 844,
+   "title": "Version 2: chạm hoặc bấm nguồn, máy hiện bình thường"
+  },
+  "V2Find.dc.html": {
+   "x": 1410,
+   "y": -3600,
+   "w": 960,
+   "h": 720,
+   "title": "Cần bàn: bong bóng mọi chỗ, mọi cỡ"
   }
  },
  "order": [
+  "V2Home.dc.html",
+  "V2Off.dc.html",
+  "V2Wake.dc.html",
+  "V2Find.dc.html",
   "V1Main.dc.html",
   "V1States.dc.html",
   "Main.dc.html",
@@ -203,6 +235,20 @@
    "w": 360,
    "color": "blue",
    "text": "Cột 1 là giới hạn. Bốn ô còn lại theo thứ tự xuất hiện, mất biển nào thì các biển sau lùi lên. Biển phụ qua 0 m thì giữ lại, bỏ số mét, tới khi Vietmap không còn hiện. Chưa có hình riêng thì dùng đúng hình trong bong bóng. Cấm vượt, hết cấm vượt, cấm rẽ, camera đèn đỏ: đã thử trên M15 và màn hình giả lập bằng xe ảo. Camera AI có nhãn AI xanh ở góc (bản 1.0.1). Biển tốc độ tối thiểu chỉ là hình minh hoạ: chưa thấy Vietmap đưa biển này vào bong bóng. Màn hình đen: độ sáng thấp nhất. Các bảng cũ bên dưới giữ nguyên."
+  },
+  "v2t": {
+   "x": 0,
+   "y": -3840,
+   "text": "Version 2 (đề xuất): tắt hẳn màn hình, bỏ màn hình đen",
+   "kind": "title1",
+   "maxW": 2370
+  },
+  "v2n": {
+   "x": 2450,
+   "y": -3600,
+   "w": 360,
+   "color": "blue",
+   "text": "Đề xuất 04/12/2026, chưa làm. Bật \"Tắt hẳn màn hình khi chạy\": nối xe thì mở Vietmap, về màn hình chính, 15 giây không chạm thì tắt tấm màn. Không còn màn hình đen và khoá chạm; miếng nền nhỏ dưới bong bóng giữ cho bộ đọc đọc được. Chạm thì sáng ngay và chạm như bình thường; nút nguồn sáng trong khoảng 1 giây. Cuộc gọi, ngắt xe thì luôn bật lại. Tắt tuỳ chọn thì vẫn như các bảng màn hình đen bên dưới. Đã thử tắt tấm màn trên M15, chưa thử trên xe. Máy có mã khoá hoặc vân tay: không dùng được (đã thử)."
   }
  },
  "designSystems": []
