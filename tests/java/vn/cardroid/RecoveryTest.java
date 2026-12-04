@@ -40,5 +40,18 @@ final class RecoveryTest {
             Check.eq("ends on home", s.get(s.size() - 1).name, "home");
             Check.eq("home command", s.get(s.size() - 1).command, "input keyevent KEYCODE_HOME");
         });
+        Check.test("recoveryWakeStepsNoBlackNoHome", () -> {
+            Check.eq("only wake", names(Recovery.wakeSteps()), "wake");
+            for (Recovery.Step s : Recovery.wakeSteps()) {
+                Check.ok("no black", !s.command.contains("BlackActivity"));
+                Check.ok("no home", !s.command.contains("KEYCODE_HOME"));
+                Check.ok("no vietmap", !s.command.contains("vietmap"));
+            }
+        });
+        Check.test("recoveryScreenOffNeverBlack", () -> {
+            for (boolean vietmap : new boolean[] {false, true})
+                for (Recovery.Step s : Recovery.steps(true, vietmap))
+                    Check.ok("no black", !s.command.contains("BlackActivity"));
+        });
     }
 }

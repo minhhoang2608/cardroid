@@ -22,4 +22,22 @@ final class ScreenOff {
     static boolean panelOff(boolean screenoff, boolean interactive, boolean dark, boolean inCall, boolean due) {
         return screenoff && interactive && !dark && !inCall && due;
     }
+
+    /** What the panel does after a power-button press and the wake that follows. */
+    enum After { LIT, DARK }
+
+    /** The panel lights when a touch is later than the moment it went dark; never outside screen-off mode. */
+    static boolean panelOn(boolean screenoff, boolean dark, long touchAt, long darkAt) {
+        return screenoff && dark && touchAt > darkAt;
+    }
+
+    /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
+    static After afterPower(boolean wasDark) {
+        return wasDark ? After.LIT : After.DARK;
+    }
+
+    /** Touch poll period (ms): quick while dark so a tap lights the panel at once, relaxed otherwise. */
+    static long pollMs(boolean dark) {
+        return dark ? 250 : 1_000;
+    }
 }

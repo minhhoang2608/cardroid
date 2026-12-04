@@ -164,6 +164,37 @@ public final class Live {
         }).start();
     }
 
+    /** Power press in screen-off mode: wake only (the previous screen comes back), then dark or lit as asked. */
+    private static void wakeAfterPower(ScreenOff.After after, IdleTimer idle) {
+        if (recovering) return;
+        recovering = true;
+        new Thread(() -> {
+            try {
+                if (inCall()) {
+                    log("in call, not touching the screen");
+                    return;
+                }
+                log("power press, wake then " + after);
+                for (Recovery.Step step : Recovery.wakeSteps()) {
+                    sh(step.command);
+                    if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
+                }
+                Panel.slept();
+                if (after == ScreenOff.After.DARK) {
+                    if (Panel.off()) log("panel off");
+                } else {
+                    // Some ROMs do not reset the panel power mode on wake: light it once to be sure.
+                    Panel.on();
+                    idle.start(android.os.SystemClock.uptimeMillis());
+                }
+            } catch (InterruptedException e) {
+                log("interrupted");
+            } finally {
+                recovering = false;
+            }
+        }).start();
+    }
+
     /** True when the strip at the right edge is pure backdrop, so nothing covers the bubble. */
     private static boolean backdrop(int[] px, int w, int h, int from, int to) {
         for (int y = from; y < Math.min(h, to); y += 5) {
@@ -261,6 +292,8 @@ public final class Live {
         boolean awake = false;
         int call = Call.IDLE;
         long nextIdleCheck = 0;
+        long screenoffWakeAt = 0;
+        ScreenOff.After screenoffAfter = ScreenOff.After.DARK;
         IdleTimer idle = new IdleTimer(IdleTimer.IDLE_MS);
         long leftAt = 0;
         long badSince = 0;
@@ -417,6 +450,26 @@ public final class Live {
                 }
                 if (!order.getBoolean("running")) sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
             }
+            if (screenoff) {
+                // Ask the power manager directly, so a power press is seen within one loop, not up to a second later.
+                int now2 = Panel.interactive();
+                if (now2 >= 0) interactive = now2 == 1;
+            }
+            if (screenoff && !interactive && wasInteractive && !recovering) {
+                // Power press: Android did not know the panel was dark, so it went to sleep. Wake it again.
+                long gap = now - lastWake;
+                lastWake = now;
+                ScreenOff.After after = ScreenOff.afterPower(Panel.dark());
+                screenoffWakeAt = now + (gap < 5_000 ? 5_000 : 700);
+                screenoffAfter = after;
+                Panel.slept();
+                log("power press, wake in " + (screenoffWakeAt - now) + " ms");
+            }
+            if (screenoff && screenoffWakeAt > 0 && !interactive && now >= screenoffWakeAt) {
+                screenoffWakeAt = 0;
+                wakeAfterPower(screenoffAfter, idle);
+            }
+            if (interactive) screenoffWakeAt = 0;
             // Screen switched off (power button or timeout): come back at once on the dim screen.
             if (Recovery.blackChecks(screenoff) && !interactive && wasInteractive && !recovering) {
                 // Pressed again within seconds: wait a little, so the phone never flickers on and off.
@@ -429,9 +482,15 @@ public final class Live {
             }
             wasInteractive = interactive;
             if (screenoff && now >= nextIdleCheck) {
-                nextIdleCheck = now + 1_000;
+                nextIdleCheck = now + ScreenOff.pollMs(Panel.dark());
                 long uptime = android.os.SystemClock.uptimeMillis();
                 long touch = Panel.lastUserActivity();
+                // A tap on the dark panel still reaches the focused app (nothing of ours covers it, the phone counts
+                // as interactive), so lighting the panel late means the user sees the result of the tap.
+                if (ScreenOff.panelOn(screenoff, Panel.dark(), touch, Panel.darkAt()) && Panel.on()) {
+                    log("panel on (touch)");
+                    idle.touched(touch);
+                }
                 // Unreadable: count as touched now, so the panel is never turned off blind.
                 idle.touched(touch < 0 ? uptime : touch);
                 if (ScreenOff.panelOff(screenoff, interactive, Panel.dark(), call != Call.IDLE, idle.due(uptime))
