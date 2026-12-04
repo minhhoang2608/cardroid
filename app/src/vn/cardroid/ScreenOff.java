@@ -40,4 +40,54 @@ final class ScreenOff {
     static long pollMs(boolean dark) {
         return dark ? 250 : 1_000;
     }
+
+    /** What a change of call or car asks the panel to do (#46). */
+    enum Event { NONE, CALL_LIGHT, CALL_ENDED, CAR_GONE, RECONNECT }
+
+    /** Tracks the last call and car state, so each change is reported once. */
+    static final class Trip {
+        private int call = Call.IDLE;
+        private boolean car;
+        private boolean seenCar;
+        private boolean gone;
+
+        void reset() {
+            call = Call.IDLE;
+            car = false;
+            seenCar = false;
+            gone = false;
+        }
+
+        /** False from the moment the car is gone until it connects again. */
+        boolean mayDark() {
+            return !gone;
+        }
+
+        Event next(boolean screenoff, int callNow, boolean carNow, boolean dark) {
+            int prevCall = call;
+            boolean prevCar = car;
+            call = callNow;
+            car = carNow;
+            if (!screenoff) {
+                gone = false;
+                if (carNow) seenCar = true;
+                return Event.NONE;
+            }
+            if (carNow && !prevCar) {
+                seenCar = true;
+                if (gone) {
+                    gone = false;
+                    return Event.RECONNECT;
+                }
+            }
+            if (!carNow && prevCar && seenCar) {
+                gone = true;
+                return Event.CAR_GONE;
+            }
+            if (gone) return Event.NONE;
+            if (callNow != Call.IDLE && prevCall == Call.IDLE && dark) return Event.CALL_LIGHT;
+            if (callNow == Call.IDLE && prevCall != Call.IDLE && carNow) return Event.CALL_ENDED;
+            return Event.NONE;
+        }
+    }
 }
