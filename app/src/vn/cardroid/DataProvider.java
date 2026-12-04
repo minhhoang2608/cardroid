@@ -75,6 +75,7 @@ public final class DataProvider extends ContentProvider {
         out.putInt("call", call);
         out.putBoolean("locked", Lock.locked(getContext()));
         out.putBoolean("screenoff", Hub.screenOff(getContext()));
+        out.putLong("lift", Hub.liftCount);
         out.putBoolean("boxKnown", Patch.known(getContext()));
         out.putBoolean("awake", Hub.on(getContext(), Hub.AWAKE));
         out.putBoolean("close", Hub.on(getContext(), Hub.CLOSE));

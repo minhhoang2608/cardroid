@@ -103,9 +103,38 @@ public final class AlertService extends Service {
         boolean again = bubbleAnew && "ok".equals(Hub.readerState);
         boolean dark = ScreenOff.guardWanted(Hub.screenOff(this), live, Hub.panelDark,
                 SystemClock.elapsedRealtime() - Hub.panelDarkSeen);
+        lift();
         if (dark) guard.set(Guard.DARK, again);
         else guard.set(live && Hub.blackShown && Lock.locked(this) ? Guard.LOCK : Guard.OFF, again);
     }
+
+    /** Arms the pick-up sensor only while the panel is dark in screen-off mode (#77). */
+    void lift() {
+        if (pickUp == null) return;
+        boolean darkFresh = Hub.panelDark && SystemClock.elapsedRealtime() - Hub.panelDarkSeen <= ScreenOff.GUARD_FRESH_MS;
+        boolean want = Lift.wanted(Hub.screenOff(this) && live, darkFresh, Hub.lift(this), true);
+        try {
+            if (want && !liftArmed) {
+                liftArmed = sensors.requestTriggerSensor(liftListener, pickUp);
+                Log.i("Cardroid", "lift sensor armed=" + liftArmed);
+            } else if (!want && liftArmed) {
+                sensors.cancelTriggerSensor(liftListener, pickUp);
+                liftArmed = false;
+            }
+        } catch (Throwable e) {
+            liftArmed = false;
+        }
+    }
+
+    private final android.hardware.TriggerEventListener liftListener = new android.hardware.TriggerEventListener() {
+        @Override
+        public void onTrigger(android.hardware.TriggerEvent event) {
+            Hub.liftCount = Lift.next(Hub.liftCount);
+            liftArmed = false;
+            Log.i("Cardroid", "lift trigger " + Hub.liftCount);
+            lift();
+        }
+    };
 
     /** Called by DataProvider on the main thread. */
     Bitmap onData(android.os.Bundle data) {
@@ -175,6 +204,9 @@ public final class AlertService extends Service {
     private final LiveAlert alert = new LiveAlert();
     private Patch patch;
     private Guard guard;
+    private android.hardware.SensorManager sensors;
+    private android.hardware.Sensor pickUp;
+    private boolean liftArmed;
     private boolean bubbleAnew = true;
     private boolean live;
     private long lastData;
@@ -241,6 +273,8 @@ public final class AlertService extends Service {
         audio = getSystemService(android.media.AudioManager.class);
         patch = new Patch(this);
         guard = new Guard(this);
+        sensors = getSystemService(android.hardware.SensorManager.class);
+        pickUp = Hub.liftSensor(this);
         notifications.createNotificationChannel(new NotificationChannel("intro",
                 "Popup khi bắt đầu", NotificationManager.IMPORTANCE_HIGH));
         notifications.createNotificationChannel(new NotificationChannel("card",
@@ -316,6 +350,14 @@ public final class AlertService extends Service {
         lost = false;
         patch.hide();
         guard.set(Guard.OFF, false);
+        if (liftArmed && pickUp != null) {
+            try {
+                sensors.cancelTriggerSensor(liftListener, pickUp);
+            } catch (Throwable e) {
+                // nothing to cancel
+            }
+            liftArmed = false;
+        }
         handler.removeCallbacksAndMessages(null);
         unregisterReceiver(carReceiver);
         beat(WatchService.BYE);

@@ -15,6 +15,7 @@ final class Hub {
     static final String CLOSE = "close";
     static final String LOCK = "lock";
     static final String SCREENOFF = ScreenOff.KEY;
+    static final String LIFT = Lift.KEY;
     static final String ART = "art";
     static final String RIGHT = "right";
 
@@ -57,6 +58,24 @@ final class Hub {
     static boolean screenOff(Context context) {
         android.content.SharedPreferences p = prefs(context);
         return ScreenOff.value(p.contains(SCREENOFF), p.getBoolean(SCREENOFF, ScreenOff.DEFAULT));
+    }
+
+    /** Pick-up gestures seen since the app process started; the reader watches it change (#77). */
+    static volatile long liftCount;
+
+    static boolean lift(Context context) {
+        android.content.SharedPreferences p = prefs(context);
+        return Lift.value(p.contains(LIFT), p.getBoolean(LIFT, Lift.DEFAULT));
+    }
+
+    /** The pick-up gesture sensor, or null when the phone has none or the lookup fails. */
+    static android.hardware.Sensor liftSensor(Context context) {
+        try {
+            android.hardware.SensorManager m = context.getSystemService(android.hardware.SensorManager.class);
+            return m == null ? null : m.getDefaultSensor(Lift.SENSOR, true);
+        } catch (Throwable e) {
+            return null;
+        }
     }
 
     static boolean readerAlive() {

@@ -103,10 +103,17 @@ public final class MainActivity extends Activity {
         setting(page, "Giữ điện thoại thức khi chạy", Hub.AWAKE, 0);
         setting(page, "Ô tự vẽ trên xe", Hub.ART, 0);
         View[] lockRow = new View[2];
+        View[] liftRow = new View[2];
+        boolean hasLift = Hub.liftSensor(this) != null;
         setting(page, "Tắt hẳn màn hình khi chạy", "Chạm hoặc bấm nút nguồn để sáng lại", Hub.SCREENOFF,
                 ScreenOff.DEFAULT, 0, on -> {
                     for (View v : lockRow) v.setVisibility(ScreenOff.lockRowShown(on) ? View.VISIBLE : View.GONE);
+                    for (View v : liftRow) v.setVisibility(Lift.rowShown(on, hasLift) ? View.VISIBLE : View.GONE);
                 });
+        View[] lift = setting(page, "Nhấc máy lên thì sáng màn", null, Hub.LIFT, Lift.DEFAULT, 0, null);
+        liftRow[0] = lift[0];
+        liftRow[1] = lift[1];
+        for (View v : liftRow) v.setVisibility(Lift.rowShown(Hub.screenOff(this), hasLift) ? View.VISIBLE : View.GONE);
         View[] lock = setting(page, "Khoá chạm ở màn hình đen", null, Hub.LOCK, true, 0, null);
         lockRow[0] = lock[0];
         lockRow[1] = lock[1];
