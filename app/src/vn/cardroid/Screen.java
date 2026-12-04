@@ -139,7 +139,7 @@ final class Screen {
         if (path == OLD) {
             Bitmap hardware = (Bitmap) capture.invoke(null, area, area.width(), area.height(), 0);
             if (hardware == null) return null;
-            Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+            Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, byUid);
             hardware.recycle();
             return copy;
         }
@@ -161,7 +161,7 @@ final class Screen {
         }
         if (buffer == null) return null;
         Bitmap hardware = (Bitmap) buffer.getClass().getMethod("asBitmap").invoke(buffer);
-        Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+        Bitmap copy = hardware.copy(Bitmap.Config.ARGB_8888, byUid);
         hardware.recycle();
         ((android.hardware.HardwareBuffer) buffer.getClass().getMethod("getHardwareBuffer")
                 .invoke(buffer)).close();
