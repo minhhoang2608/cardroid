@@ -48,6 +48,7 @@ public final class Live {
     private static volatile int doubleTaps;
     private static volatile long tapAt;
     private static volatile boolean tapReset;
+    private static boolean tapWasDark;
     private static volatile int presses;
     private static volatile long pressAt;
     private static volatile long ignoreFrom;
@@ -824,7 +825,9 @@ public final class Live {
                 // A tap on the dark panel still reaches the focused app (nothing of ours covers it, the phone counts
                 // as interactive), so lighting the panel late means the user sees the result of the tap.
                 // A tap from before the dark must not count: the gesture starts afresh once it is dark.
-                if (Panel.dark()) tapReset = true;
+                boolean darkNow = Panel.dark();
+                if (ScreenOff.resetTaps(tapWasDark, darkNow)) tapReset = true;
+                tapWasDark = darkNow;
                 int taps = doubleTaps;
                 boolean tapped = taps != seenTaps;
                 seenTaps = taps;

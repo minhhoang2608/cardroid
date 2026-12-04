@@ -78,6 +78,11 @@ final class ScreenOff {
         return screenoff && dark && tapAt > darkAt;
     }
 
+    /** Reset the tap gesture once per dark period (on the edge), never mid-gesture on every poll (#72). */
+    static boolean resetTaps(boolean wasDark, boolean dark) {
+        return dark && !wasDark;
+    }
+
     /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
     static After afterPower(boolean wasDark) {
         return wasDark ? After.LIT : After.DARK;

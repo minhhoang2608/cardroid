@@ -85,6 +85,17 @@ final class ScreenOffTest {
             Check.ok("option off", !ScreenOff.panelOn(false, true, 2_000, 1_000));
             Check.ok("unreadable touch", !ScreenOff.panelOn(true, true, -1, 1_000));
         });
+        Check.test("screenOffResetsTapsOnlyOnDarkEdge", () -> {
+            boolean was = false;
+            int resets = 0;
+            for (int i = 0; i < 6; i++) {
+                if (ScreenOff.resetTaps(was, true)) resets++;
+                was = true;
+            }
+            Check.ok("once while dark", resets == 1);
+            Check.ok("lit never", !ScreenOff.resetTaps(true, false) && !ScreenOff.resetTaps(false, false));
+            Check.ok("again after lit", ScreenOff.resetTaps(false, true));
+        });
         Check.test("screenOffPowerWhileDarkStaysLit", () -> {
             Check.ok("lit", ScreenOff.afterPower(true) == ScreenOff.After.LIT);
         });
