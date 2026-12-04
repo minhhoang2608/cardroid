@@ -54,6 +54,7 @@ public final class Check {
             DiagTest.run();
             DiagLiveTest.run();
             ScreenOffTest.run();
+            RecoveryTest.run();
         }
         if (suite.equals("golden") || suite.equals("all")) {
             ReaderGoldenTest.run(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");

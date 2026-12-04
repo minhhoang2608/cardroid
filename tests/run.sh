@@ -11,7 +11,7 @@ out="${TEST_BUILD_DIR:-${TMPDIR:-/tmp}/cardroid-tests}"
 rm -rf "$out"
 mkdir -p "$out"
 
-PURE=(app/src/vn/cardroid/ScreenOff.java app/src/vn/cardroid/Board.java app/src/vn/cardroid/Kinds.java app/src/vn/cardroid/Reader.java app/src/vn/cardroid/Call.java app/src/vn/cardroid/ReaderVersion.java app/src/vn/cardroid/NoShizuku.java app/src/vn/cardroid/DiagLog.java app/src/vn/cardroid/Cells.java app/src/vn/cardroid/Diag.java)
+PURE=(app/src/vn/cardroid/ScreenOff.java app/src/vn/cardroid/Board.java app/src/vn/cardroid/Kinds.java app/src/vn/cardroid/Reader.java app/src/vn/cardroid/Call.java app/src/vn/cardroid/ReaderVersion.java app/src/vn/cardroid/NoShizuku.java app/src/vn/cardroid/DiagLog.java app/src/vn/cardroid/Cells.java app/src/vn/cardroid/Diag.java app/src/vn/cardroid/Recovery.java)
 mapfile -t TESTS < <(find tests/java -name '*.java')
 "$JDK/bin/javac" -encoding UTF-8 --release 11 -d "$out" "${PURE[@]}" "${TESTS[@]}"
 "$JDK/bin/java" -Djava.awt.headless=true -cp "$out" vn.cardroid.Check "${1:-all}"
