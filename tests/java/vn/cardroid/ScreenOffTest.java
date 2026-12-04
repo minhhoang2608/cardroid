@@ -7,10 +7,18 @@ final class ScreenOffTest {
 
     static void run() {
         boolean[] both = {false, true};
-        Check.test("screenOffDefaultIsOffAndLockRowShown", () -> {
-            Check.ok("default off", !ScreenOff.DEFAULT);
+        Check.test("screenOffDefaultIsOnAndLockRowHidden", () -> {
+            Check.ok("default on", ScreenOff.DEFAULT);
             Check.eq("key", ScreenOff.KEY, "screenoff");
-            Check.ok("lock row shown", ScreenOff.lockRowShown(ScreenOff.DEFAULT));
+            Check.ok("lock row hidden", !ScreenOff.lockRowShown(ScreenOff.DEFAULT));
+        });
+        Check.test("screenOffFreshInstallReadsOn", () -> {
+            Check.ok("nothing saved", ScreenOff.value(false, false));
+            Check.ok("nothing saved, default read", ScreenOff.value(false, true));
+        });
+        Check.test("screenOffSavedValueWins", () -> {
+            Check.ok("saved off", !ScreenOff.value(true, false));
+            Check.ok("saved on", ScreenOff.value(true, true));
         });
         Check.test("screenOffHidesLockRowAndItComesBack", () -> {
             Check.ok("hidden when on", !ScreenOff.lockRowShown(true));
