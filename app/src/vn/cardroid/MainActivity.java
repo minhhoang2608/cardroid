@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.ImageView;
@@ -101,7 +102,15 @@ public final class MainActivity extends Activity {
         setting(page, "Nhấn mạnh khi quá tốc độ", Hub.OVER, 0);
         setting(page, "Giữ điện thoại thức khi chạy", Hub.AWAKE, 0);
         setting(page, "Ô tự vẽ trên xe", Hub.ART, 0);
-        setting(page, "Khoá chạm ở màn hình đen", Hub.LOCK, 0);
+        View[] lockRow = new View[2];
+        setting(page, "Tắt hẳn màn hình khi chạy", "Chạm hoặc bấm nút nguồn để sáng lại", Hub.SCREENOFF,
+                ScreenOff.DEFAULT, 0, on -> {
+                    for (View v : lockRow) v.setVisibility(ScreenOff.lockRowShown(on) ? View.VISIBLE : View.GONE);
+                });
+        View[] lock = setting(page, "Khoá chạm ở màn hình đen", null, Hub.LOCK, true, 0, null);
+        lockRow[0] = lock[0];
+        lockRow[1] = lock[1];
+        for (View v : lockRow) v.setVisibility(ScreenOff.lockRowShown(Hub.screenOff(this)) ? View.VISIBLE : View.GONE);
         setting(page, "Tắt Vietmap khi ngắt xe", Hub.CLOSE, 0);
         link(page, "Thiết lập", "4 bước", SetupActivity.class);
         link(page, "Thử với số giả", "Mở", TestActivity.class);
@@ -115,15 +124,34 @@ public final class MainActivity extends Activity {
     }
 
     private void setting(LinearLayout page, String label, String key, int top) {
+        setting(page, label, null, key, true, top, null);
+    }
+
+    /** Returns the row and its divider line. Hiding never writes the pref, so the old value comes back. */
+    private View[] setting(LinearLayout page, String label, String hint, String key, boolean def, int top,
+            java.util.function.Consumer<Boolean> changed) {
         CheckBox box = new CheckBox(this);
-        box.setChecked(Hub.on(this, key));
+        box.setChecked(Hub.prefs(this).getBoolean(key, def));
         box.setButtonTintList(android.content.res.ColorStateList.valueOf(Ui.BLUE));
         box.setContentDescription(label);
-        box.setOnCheckedChangeListener((v, on) -> Hub.prefs(this).edit().putBoolean(key, on).apply());
-        LinearLayout row = Ui.row(this, Ui.text(this, label, 16, Ui.INK), box, 60);
+        box.setOnCheckedChangeListener((v, on) -> {
+            Hub.prefs(this).edit().putBoolean(key, on).apply();
+            if (changed != null) changed.accept(on);
+        });
+        View left = Ui.text(this, label, 16, Ui.INK);
+        if (hint != null) {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(left);
+            col.addView(Ui.text(this, hint, 13, Ui.MUTED));
+            left = col;
+        }
+        LinearLayout row = Ui.row(this, left, box, 60);
         row.setOnClickListener(v -> box.toggle());
         Ui.add(page, row, top);
-        page.addView(Ui.line(this));
+        View line = Ui.line(this);
+        page.addView(line);
+        return new View[] {row, line};
     }
 
     private void link(LinearLayout page, String label, String hint, Class<?> target) {

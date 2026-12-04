@@ -36,7 +36,7 @@ final class Lock {
     }
 
     static boolean locked(Context context) {
-        return Hub.on(context, Hub.LOCK) && !open;
+        return ScreenOff.locked(Hub.on(context, Hub.LOCK), open, Hub.screenOff(context));
     }
 
     static void touched() {

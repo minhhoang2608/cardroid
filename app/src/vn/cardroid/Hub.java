@@ -14,6 +14,7 @@ final class Hub {
     static final String AWAKE = "awake";
     static final String CLOSE = "close";
     static final String LOCK = "lock";
+    static final String SCREENOFF = ScreenOff.KEY;
     static final String ART = "art";
     static final String RIGHT = "right";
 
@@ -47,6 +48,11 @@ final class Hub {
 
     static boolean on(Context context, String key) {
         return prefs(context).getBoolean(key, true);
+    }
+
+    /** Not {@link #on}: this one is off unless the user turned it on. */
+    static boolean screenOff(Context context) {
+        return prefs(context).getBoolean(SCREENOFF, ScreenOff.DEFAULT);
     }
 
     static boolean readerAlive() {
