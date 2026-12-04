@@ -83,6 +83,19 @@ final class ScreenOff {
         return dark && !wasDark;
     }
 
+    /** The reader has seen no answer from the app yet (#78). */
+    static final long LIFT_UNSEEN = Long.MIN_VALUE;
+
+    /** The app's lift count moved since the last answer; the first answer only sets the baseline (#78). */
+    static boolean liftTriggered(long lastSeen, long current) {
+        return lastSeen != LIFT_UNSEEN && current != lastSeen;
+    }
+
+    /** A lift lights the panel only in screen-off mode while it is dark (#78). */
+    static boolean liftLights(boolean screenoff, boolean dark, boolean triggered) {
+        return screenoff && dark && triggered;
+    }
+
     /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
     static After afterPower(boolean wasDark) {
         return wasDark ? After.LIT : After.DARK;

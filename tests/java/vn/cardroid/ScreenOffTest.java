@@ -17,6 +17,29 @@ final class ScreenOffTest {
             Check.ok("touch lights", ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 0, 0));
             Check.ok("power window ignored", !ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 4_000, 6_000));
         });
+        Check.test("liftStartOnlySetsSeen", () -> {
+            Check.ok("unseen 0", !ScreenOff.liftTriggered(ScreenOff.LIFT_UNSEEN, 0));
+            Check.ok("unseen 7", !ScreenOff.liftTriggered(ScreenOff.LIFT_UNSEEN, 7));
+        });
+        Check.test("liftCountMoves", () -> {
+            Check.ok("same", !ScreenOff.liftTriggered(3, 3));
+            Check.ok("plus one", ScreenOff.liftTriggered(3, 4));
+            Check.ok("plus two", ScreenOff.liftTriggered(3, 5));
+        });
+        Check.test("liftMissingKeyNeverTriggers", () -> {
+            long[] answers = {0, 0, 1, 1};
+            long seen = ScreenOff.LIFT_UNSEEN;
+            for (int i = 0; i < answers.length; i++) {
+                Check.ok("step " + i, ScreenOff.liftTriggered(seen, answers[i]) == (i == 2));
+                seen = answers[i];
+            }
+        });
+        Check.test("liftLightsOnlyWhenAllHold", () -> {
+            for (boolean a : new boolean[] {false, true})
+                for (boolean b : new boolean[] {false, true})
+                    for (boolean c : new boolean[] {false, true})
+                        Check.ok("combo", ScreenOff.liftLights(a, b, c) == (a && b && c));
+        });
         Check.test("screenOffSubtitle", () -> Check.eq("text", ScreenOff.SUBTITLE, "Chạm 2 lần hoặc bấm nút nguồn để sáng lại"));
         boolean[] both = {false, true};
         Check.test("guardOnWhenDark", () -> {
