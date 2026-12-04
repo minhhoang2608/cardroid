@@ -49,6 +49,17 @@ final class ReaderSizesTest {
             Check.ok("scale 2", Math.abs(sc - 2) < 0.08);
         });
 
+        Check.test("sizes: patch covers the found box and stays on the screen", () -> {
+            for (int[] f : new int[][] {small, mid, big}) {
+                Reader.Result r = new Reader(lines).read(f, w, h);
+                int[] p = PatchArea.of(r.box, w, h);
+                int[] wide = PatchArea.widened(p, PatchArea.extra(r.box), w);
+                Check.ok("covers box", p[0] <= r.box[0] && p[1] <= r.box[1] && p[3] >= r.box[3]
+                        && p[2] >= Math.min(w, r.box[2]));
+                Check.ok("on screen", p[0] >= 0 && p[1] >= 0 && wide[2] <= w && p[3] <= h);
+            }
+        });
+
         Check.test("sizes: a 100 % bubble moved anywhere reads the same", () -> {
             int[][] spots = {{0, 100}, {300, 900}, {500, 1500}, {700, 1900}, {720, 300}};
             for (int[] spot : spots) {
