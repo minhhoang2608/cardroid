@@ -258,6 +258,10 @@ public final class Live {
         boolean black = false;
         boolean locked = false;
         boolean screenoff = false;
+        boolean awake = false;
+        int call = Call.IDLE;
+        long nextIdleCheck = 0;
+        IdleTimer idle = new IdleTimer(IdleTimer.IDLE_MS);
         long leftAt = 0;
         long badSince = 0;
         long frames = 0;
@@ -283,6 +287,12 @@ public final class Live {
                 wasInteractive = true;
                 locked = false;
                 screenoff = order.getBoolean("screenoff");
+                awake = order.getBoolean("awake");
+                call = order.getInt("call");
+                if (screenoff) {
+                    idle.start(android.os.SystemClock.uptimeMillis());
+                    Panel.hold(awake);
+                }
                 leftAt = 0;
                 attempts = 0;
                 badSince = 0;
@@ -369,7 +379,16 @@ public final class Live {
                 interactive = order.getBoolean("interactive");
                 black = order.getBoolean("black");
                 locked = order.getBoolean("locked");
+                boolean wasScreenoff = screenoff;
                 screenoff = order.getBoolean("screenoff");
+                awake = order.getBoolean("awake");
+                call = order.getInt("call");
+                if (screenoff && !wasScreenoff) idle.start(android.os.SystemClock.uptimeMillis());
+                if (screenoff) Panel.hold(awake);
+                else if (wasScreenoff) {
+                    idle.stop();
+                    Panel.release();
+                }
                 if (order.getBoolean("want") && Recovery.blackChecks(screenoff)
                         && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
                     // A call just ended and the dim screen is gone: bring it back without reopening Vietmap.
@@ -392,6 +411,8 @@ public final class Live {
                         if (black) sh("input keyevent KEYCODE_SLEEP");
                     }
                     screenoff = false;
+                    idle.stop();
+                    Panel.release();
                     continue;
                 }
                 if (!order.getBoolean("running")) sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
@@ -407,6 +428,15 @@ public final class Live {
                 wakeAt = nextRecover;
             }
             wasInteractive = interactive;
+            if (screenoff && now >= nextIdleCheck) {
+                nextIdleCheck = now + 1_000;
+                long uptime = android.os.SystemClock.uptimeMillis();
+                long touch = Panel.lastUserActivity();
+                // Unreadable: count as touched now, so the panel is never turned off blind.
+                idle.touched(touch < 0 ? uptime : touch);
+                if (ScreenOff.panelOff(screenoff, interactive, Panel.dark(), call != Call.IDLE, idle.due(uptime))
+                        && Panel.off()) log("panel off");
+            }
             if (Recovery.blackChecks(screenoff) && !interactive && wakeAt > 0 && now >= wakeAt) {
                 wakeAt = 0;
                 nextRecover = now + 6_000;

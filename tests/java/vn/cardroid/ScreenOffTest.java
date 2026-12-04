@@ -26,5 +26,16 @@ final class ScreenOffTest {
             for (boolean lock : both)
                 for (boolean open : both) Check.ok("unlocked", !ScreenOff.locked(lock, open, true));
         });
+        Check.test("panelOffOnlyInScreenOffModeWhenIdle", () -> {
+            Check.ok("fires", ScreenOff.panelOff(true, true, false, false, true));
+            Check.ok("not due", !ScreenOff.panelOff(true, true, false, false, false));
+            Check.ok("already dark", !ScreenOff.panelOff(true, true, true, false, true));
+            Check.ok("not interactive", !ScreenOff.panelOff(true, false, false, false, true));
+            Check.ok("in call", !ScreenOff.panelOff(true, true, false, true, true));
+            for (boolean a : both)
+                for (boolean b : both)
+                    for (boolean c : both)
+                        for (boolean d : both) Check.ok("option off", !ScreenOff.panelOff(false, a, b, c, d));
+        });
     }
 }
