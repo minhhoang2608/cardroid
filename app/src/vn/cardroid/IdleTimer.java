@@ -29,4 +29,36 @@ final class IdleTimer {
     boolean due(long now) {
         return running && now - last >= idleMs;
     }
+
+    private static final String KEY = "mLastUserActivityTime";
+
+    /**
+     * Reads the last touch time from a dumpsys power line: {@code mLastUserActivityTime=<n>} (AOSP) or
+     * {@code mLastUserActivityTime(<text>)=<n>} (Samsung). Returns -1 when no form matches.
+     */
+    static long parseLastUserActivity(String dump) {
+        if (dump == null) return -1;
+        int from = 0;
+        while (true) {
+            int i = dump.indexOf(KEY, from);
+            if (i < 0) return -1;
+            from = i + KEY.length();
+            int p = from;
+            if (p < dump.length() && dump.charAt(p) == '(') {
+                while (p < dump.length() && dump.charAt(p) != ')' && dump.charAt(p) != '\n') p++;
+                if (p >= dump.length() || dump.charAt(p) != ')') continue;
+                p++;
+            }
+            if (p >= dump.length() || dump.charAt(p) != '=') continue;
+            p++;
+            int b = p;
+            while (b < dump.length() && dump.charAt(b) >= '0' && dump.charAt(b) <= '9') b++;
+            if (b == p) continue;
+            try {
+                return Long.parseLong(dump.substring(p, b));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+        }
+    }
 }
