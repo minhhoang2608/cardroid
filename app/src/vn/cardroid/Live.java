@@ -301,6 +301,8 @@ public final class Live {
         long frames = 0;
         long lastSent = 0;
         String lastKey = "";
+        // A new reader has no reason for a dark panel: undo what a dead one left behind.
+        if (ScreenOff.lightOnStart(Panel.interactive()) && Panel.on()) log("panel on (reader start)");
         while (true) {
             long t = System.nanoTime();
             long now = System.currentTimeMillis();
@@ -423,8 +425,11 @@ public final class Live {
                 ScreenOff.Event ev = trip.next(screenoff, call, order.getInt("car") == 2, Panel.dark());
                 if (screenoff && trip.mayDark()) Panel.hold(awake);
                 else if (wasScreenoff && !screenoff) {
+                    if (ScreenOff.lightNow(wasScreenoff, screenoff, true) && Panel.dark() && Panel.on())
+                        log("panel on (option off)");
                     idle.stop();
                     Panel.release();
+                    screenoffWakeAt = 0;
                 }
                 long upNow = android.os.SystemClock.uptimeMillis();
                 if (ev == ScreenOff.Event.CALL_LIGHT) {
@@ -463,10 +468,12 @@ public final class Live {
                         // Our own dim screen kept the phone awake; let it sleep now.
                         if (black) sh("input keyevent KEYCODE_SLEEP");
                     }
-                    if (Panel.dark()) Panel.on();
+                    if (ScreenOff.lightNow(screenoff, false, false) && Panel.dark() && Panel.on())
+                        log("panel on (stop)");
                     screenoff = false;
                     idle.stop();
                     Panel.release();
+                    screenoffWakeAt = 0;
                     continue;
                 }
                 if (!order.getBoolean("running")) sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");

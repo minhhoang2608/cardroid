@@ -66,6 +66,7 @@ public final class AlertService extends Service {
     private int introPosts;
     private long messageTime;
     private int tick;
+    private boolean readerWasAlive;
 
     private final BroadcastReceiver carReceiver = new BroadcastReceiver() {
         @Override
@@ -212,7 +213,9 @@ public final class AlertService extends Service {
                 // Never leave a blank patch on screen when nothing is reading it.
                 if (Hub.readerAlive()) patch.show();
                 else patch.hide();
-                if (!Hub.readerAlive() && tick % 10 == 9) Shell.start();
+                boolean alive = Hub.readerAlive();
+                if (!alive && (ScreenOff.restartReader(readerWasAlive, alive, true) || tick % 10 == 9)) Shell.start();
+                readerWasAlive = alive;
             }
             publish();
             beat(posted ? WatchService.BEAT : WatchService.BYE);

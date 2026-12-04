@@ -143,5 +143,32 @@ final class ScreenOffTest {
             for (int c : calls) for (boolean car : both) for (boolean d : both)
                 Check.ok("none", t.next(false, c, car, d) == ScreenOff.Event.NONE);
         });
+        Check.test("screenOffLightNow", () -> {
+            Check.ok("option off", ScreenOff.lightNow(true, false, true));
+            Check.ok("stop", ScreenOff.lightNow(true, true, false));
+            Check.ok("stop, option off", ScreenOff.lightNow(false, false, false));
+            Check.ok("running", !ScreenOff.lightNow(true, true, true));
+            Check.ok("1.1.0 mode", !ScreenOff.lightNow(false, false, true));
+            Check.ok("option on", !ScreenOff.lightNow(false, true, true));
+        });
+        Check.test("screenOffLightOnStart", () -> {
+            Check.ok("interactive", ScreenOff.lightOnStart(1));
+            Check.ok("asleep", !ScreenOff.lightOnStart(0));
+            Check.ok("unknown", !ScreenOff.lightOnStart(-1));
+        });
+        Check.test("screenOffRestartReader", () -> {
+            Check.ok("died", ScreenOff.restartReader(true, false, true));
+            Check.ok("still dead", !ScreenOff.restartReader(false, false, true));
+            Check.ok("alive", !ScreenOff.restartReader(true, true, true));
+            Check.ok("not live", !ScreenOff.restartReader(true, false, false));
+        });
+        Check.test("screenOffNoReconnectAfterOptionOff", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, Call.IDLE, true, false);
+            t.next(false, Call.IDLE, true, false);
+            Check.ok("gone", t.next(false, Call.IDLE, false, false) == ScreenOff.Event.NONE);
+            Check.ok("may dark", t.mayDark());
+            Check.ok("back", t.next(false, Call.IDLE, true, false) == ScreenOff.Event.NONE);
+        });
     }
 }
