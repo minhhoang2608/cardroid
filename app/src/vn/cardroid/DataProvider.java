@@ -71,6 +71,7 @@ public final class DataProvider extends ContentProvider {
         out.putInt("call", call);
         out.putBoolean("locked", Lock.locked(getContext()));
         out.putBoolean("screenoff", Hub.screenOff(getContext()));
+        out.putBoolean("boxKnown", Patch.known(getContext()));
         out.putBoolean("awake", Hub.on(getContext(), Hub.AWAKE));
         out.putBoolean("close", Hub.on(getContext(), Hub.CLOSE));
         out.putBoolean("interactive", getContext().getSystemService(android.os.PowerManager.class).isInteractive());

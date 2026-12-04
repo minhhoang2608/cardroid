@@ -37,6 +37,7 @@ public final class Live {
     private static volatile boolean recovering;
     private static long nextRecover;
     private static int attempts;
+    private static final Recovery.Locate locator = new Recovery.Locate();
     private static final Call.Back callBack = new Call.Back();
 
     private static void connect() throws Exception {
@@ -142,7 +143,8 @@ public final class Live {
     }
 
     /** Wakes the phone and opens what is missing. Runs on its own thread so reading never stops. */
-    private static void recover(String why, boolean vietmap, boolean userWaiting, boolean screenoff) {
+    private static void recover(String why, boolean vietmap, boolean userWaiting, boolean screenoff,
+            boolean locate) {
         if (recovering) return;
         recovering = true;
         new Thread(() -> {
@@ -151,10 +153,13 @@ public final class Live {
                     log("in call, not touching the screen");
                     return;
                 }
-                log("recover " + why + " vietmap=" + vietmap);
-                for (Recovery.Step step : Recovery.steps(screenoff, vietmap)) {
+                log("recover " + why + " vietmap=" + vietmap + (locate ? " locate" : ""));
+                for (Recovery.Step step : Recovery.steps(screenoff, vietmap, locate)) {
                     sh(step.command);
-                    if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
+                    if (locate && step.name.equals("black")) {
+                        locator.begin(System.currentTimeMillis());
+                        Thread.sleep(step.sleepMs);
+                    } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
             } catch (InterruptedException e) {
                 log("interrupted");
@@ -290,6 +295,7 @@ public final class Live {
         boolean locked = false;
         boolean screenoff = false;
         boolean awake = false;
+        boolean boxKnown = true;
         int call = Call.IDLE;
         long nextIdleCheck = 0;
         long screenoffWakeAt = 0;
@@ -324,6 +330,7 @@ public final class Live {
                 locked = false;
                 screenoff = order.getBoolean("screenoff");
                 awake = order.getBoolean("awake");
+                boxKnown = order.getBoolean("boxKnown");
                 call = order.getInt("call");
                 trip.reset();
                 trip.next(screenoff, call, order.getInt("car") == 2, Panel.dark());
@@ -345,7 +352,7 @@ public final class Live {
                 log("start, car=" + order.getInt("car"));
                 sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
                 // Vietmap must show its bubble again after our patch exists, so it ends up on top.
-                recover("start", true, true, screenoff);
+                recover("start", true, true, screenoff, Recovery.locate(screenoff, boxKnown, "ok"));
             }
             String state = "none";
             Reader.Result r = null;
@@ -353,7 +360,7 @@ public final class Live {
                 look(reader, patch);
                 state = lastState;
                 r = last;
-                if (r == null && black && frames % 4 == 0) {
+                if (r == null && Recovery.wide(black, locator.active(), frames)) {
                     // The bubble may have been moved: over the full backdrop it can be found anywhere.
                     look(reader, WIDE);
                     if (last != null) {
@@ -378,7 +385,7 @@ public final class Live {
             if (entry != null) pending = entry;
             if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null || freshStart) {
                 Bundle data = new Bundle();
-                data.putString("state", recovering && !state.equals("ok") ? "recovering" : state);
+                data.putString("state", (recovering || locator.active()) && !state.equals("ok") ? "recovering" : state);
                 data.putLong("seen", now);
                 if (r != null) {
                     data.putIntArray("box", r.box);
@@ -420,6 +427,7 @@ public final class Live {
                 boolean wasScreenoff = screenoff;
                 screenoff = order.getBoolean("screenoff");
                 awake = order.getBoolean("awake");
+                boxKnown = order.getBoolean("boxKnown");
                 call = order.getInt("call");
                 if (screenoff && !wasScreenoff) idle.start(android.os.SystemClock.uptimeMillis());
                 ScreenOff.Event ev = trip.next(screenoff, call, order.getInt("car") == 2, Panel.dark());
@@ -445,7 +453,7 @@ public final class Live {
                     idle.start(upNow);
                     Panel.hold(awake);
                     log("car back");
-                    recover("reconnect", true, true, true);
+                    recover("reconnect", true, true, true, Recovery.locate(true, boxKnown, "ok"));
                 }
                 if (order.getBoolean("want") && Recovery.blackChecks(screenoff)
                         && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
@@ -453,7 +461,7 @@ public final class Live {
                     attempts = 0;
                     badSince = now;
                     nextRecover = now + 6_000;
-                    recover("call ended", false, true, screenoff);
+                    recover("call ended", false, true, screenoff, false);
                 }
                 if (!order.getBoolean("want")) {
                     active = false;
@@ -477,6 +485,15 @@ public final class Live {
                     continue;
                 }
                 if (!order.getBoolean("running")) sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
+            }
+            if (locator.active()) {
+                Recovery.Next go = locator.next(now, order != null && state.equals("ok") && r != null, black);
+                if (go != Recovery.Next.NONE) {
+                    // The box went out with this exchange (the app saves it); back to the home screen.
+                    log(go == Recovery.Next.HOME_FOUND ? "located, home" : "locate failed, home");
+                    Recovery.Step home = Recovery.homeStep();
+                    sh(home.command);
+                }
             }
             if (screenoff) {
                 // Ask the power manager directly, so a power press is seen within one loop, not up to a second later.
@@ -527,7 +544,7 @@ public final class Live {
             if (Recovery.blackChecks(screenoff) && !interactive && wakeAt > 0 && now >= wakeAt) {
                 wakeAt = 0;
                 nextRecover = now + 6_000;
-                recover("screen off", false, false, screenoff);
+                recover("screen off", false, false, screenoff, false);
             }
             if (interactive) wakeAt = 0;
             // Left the dim screen without unlocking it: an accident, go back.
@@ -535,7 +552,7 @@ public final class Live {
                 if (leftAt == 0) leftAt = now;
                 if (now - leftAt > 1_000) {
                     leftAt = now + 2_000;
-                    recover("left while locked", false, false, screenoff);
+                    recover("left while locked", false, false, screenoff, false);
                 }
             } else {
                 leftAt = 0;
@@ -547,7 +564,8 @@ public final class Live {
                 attempts++;
                 nextRecover = now + Math.min(60_000, 10_000L * attempts);
                 recover(asked ? "asked" : state + " #" + attempts,
-                        asked || overlay || state.equals("nobubble"), asked, screenoff);
+                        asked || overlay || state.equals("nobubble"), asked, screenoff,
+                        Recovery.locate(screenoff, boxKnown, state));
             }
             if (frames % 2400 == 1) log("frames=" + frames + " cpu ms="
                     + android.os.Process.getElapsedCpuTime() + " " + lastKey);
