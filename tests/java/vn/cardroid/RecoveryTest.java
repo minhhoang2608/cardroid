@@ -53,5 +53,45 @@ final class RecoveryTest {
                 for (Recovery.Step s : Recovery.steps(true, vietmap))
                     Check.ok("no black", !s.command.contains("BlackActivity"));
         });
+        Check.test("locateWhenBoxUnknown", () -> {
+            Check.ok("unknown", Recovery.locate(true, false, "ok"));
+            Check.ok("known", !Recovery.locate(true, true, "ok"));
+        });
+        Check.test("locateWhenNotInPatch", () -> {
+            Check.ok("nobubble", Recovery.locate(true, true, "nobubble"));
+            Check.ok("nobackdrop", Recovery.locate(true, true, "nobackdrop"));
+            for (boolean known : new boolean[] {true, false})
+                for (String st : new String[] {"ok", "nobubble", "nobackdrop"})
+                    Check.ok("default path", !Recovery.locate(false, known, st));
+        });
+        Check.test("locateStepsEndOnBlack", () -> {
+            Check.eq("with vietmap", names(Recovery.steps(true, true, true)), "wake,vietmap,black");
+            Check.eq("without vietmap", names(Recovery.steps(true, false, true)), "wake,black");
+            Check.eq("no locate", names(Recovery.steps(true, true, false)), "wake,vietmap,home");
+            Check.eq("home", Recovery.homeStep().command, "input keyevent KEYCODE_HOME");
+        });
+        Check.test("wideOnlyOverBackdrop", () -> {
+            for (long n = 0; n < 8; n++) {
+                Check.ok("no backdrop a", !Recovery.wide(false, true, n));
+                Check.ok("no backdrop b", !Recovery.wide(false, false, n));
+                Check.ok("locating", Recovery.wide(true, true, n));
+                Check.eq("one in four", Recovery.wide(true, false, n), n % 4 == 0);
+            }
+        });
+        Check.test("locateGoesHomeWhenFound", () -> {
+            Recovery.Locate l = new Recovery.Locate();
+            l.begin(0);
+            Check.ok("active", l.active());
+            Check.eq("not yet", l.next(500, false, true), Recovery.Next.NONE);
+            Check.eq("found", l.next(1500, true, true), Recovery.Next.HOME_FOUND);
+            Check.ok("done", !l.active());
+        });
+        Check.test("locateTimesOut", () -> {
+            Recovery.Locate l = new Recovery.Locate();
+            l.begin(0);
+            Check.eq("found without backdrop", l.next(100, true, false), Recovery.Next.NONE);
+            Check.eq("timeout", l.next(6001, false, true), Recovery.Next.HOME_TIMEOUT);
+            Check.ok("done", !l.active());
+        });
     }
 }

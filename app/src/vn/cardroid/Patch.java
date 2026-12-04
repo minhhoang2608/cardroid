@@ -38,6 +38,11 @@ final class Patch {
         return new Rect(p.getInt("l", 0), p.getInt("t", 450), p.getInt("r", 490) + (wideNow() ? Reader.EXTRA_TO : 0), p.getInt("b", 892));
     }
 
+    /** The box was learned at least once (it is missing on a fresh install). */
+    static boolean known(Context context) {
+        return Hub.prefs(context).contains("t");
+    }
+
     private static boolean wideNow() {
         return android.os.SystemClock.elapsedRealtime() < wideUntil;
     }
