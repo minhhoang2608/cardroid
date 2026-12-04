@@ -177,21 +177,12 @@ final class Panel {
     /** Uptime (ms) of the last touch, or -1 when dumpsys can't be parsed (then the panel is left on). */
     static long lastUserActivity() {
         String out = Live.sh("dumpsys power | grep -m1 mLastUserActivityTime");
-        int i = out.indexOf("mLastUserActivityTime=");
-        if (i < 0) {
+        long t = IdleTimer.parseLastUserActivity(out);
+        if (t < 0) {
             logFailureOnce();
             return -1;
         }
-        int a = i + "mLastUserActivityTime=".length();
-        int b = a;
-        while (b < out.length() && Character.isDigit(out.charAt(b))) b++;
-        try {
-            long t = Long.parseLong(out.substring(a, b));
-            return t > 0 && t <= SystemClock.uptimeMillis() + 1_000 ? t : -1;
-        } catch (NumberFormatException e) {
-            logFailureOnce();
-            return -1;
-        }
+        return t > 0 && t <= SystemClock.uptimeMillis() + 1_000 ? t : -1;
     }
 
     private static void logFailureOnce() {

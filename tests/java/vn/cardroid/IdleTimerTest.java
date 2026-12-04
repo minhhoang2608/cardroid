@@ -41,5 +41,28 @@ final class IdleTimerTest {
             Check.ok("27 s still lit at 26 s", !t.due(at + 26_000));
             Check.ok("dark at 27 s", t.due(at + 27_000));
         });
+        Check.test("lastActivityAosp", () -> {
+            Check.ok("aosp", IdleTimer.parseLastUserActivity(" mLastUserActivityTime=94811299\n") == 94811299L);
+            Check.ok("trailing", IdleTimer.parseLastUserActivity("mLastUserActivityTime=123 (5 ms ago)") == 123L);
+        });
+        Check.test("lastActivitySamsung", () -> {
+            Check.ok("samsung",
+                    IdleTimer.parseLastUserActivity(" mLastUserActivityTime(excludingAttention)=94811299") == 94811299L);
+            String dump = "  lastUserActivityTime=94810346 (14513 ms ago)\n"
+                    + " mLastUserActivityTime(excludingAttention)=94811299\n"
+                    + "  lastUserActivityTime=94810346 (14513 ms ago)\n";
+            Check.ok("full dump", IdleTimer.parseLastUserActivity(dump) == 94811299L);
+            Check.ok("later valid line",
+                    IdleTimer.parseLastUserActivity("mLastUserActivityTimeNoChangeLights=1\nmLastUserActivityTime=7") == 7L);
+        });
+        Check.test("lastActivityNeither", () -> {
+            String[] bad = {"", "mLastUserActivityTime=", "mLastUserActivityTime(x)", "mLastUserActivityTime(x=5",
+                "mLastUserActivityTime(x\n)=5", "lastUserActivityTime=94810346"};
+            for (String b : bad) Check.ok("unreadable: " + b, IdleTimer.parseLastUserActivity(b) == -1L);
+            Check.ok("null", IdleTimer.parseLastUserActivity(null) == -1L);
+        });
+        Check.test("lastActivityOverflow", () -> {
+            Check.ok("30 digits", IdleTimer.parseLastUserActivity("mLastUserActivityTime=" + "9".repeat(30)) == -1L);
+        });
     }
 }
