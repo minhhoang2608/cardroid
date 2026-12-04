@@ -58,6 +58,7 @@ public final class Check {
             IdleTimerTest.run();
             PatchAreaTest.run();
             PowerKeyTest.run();
+            TapTest.run();
             LiftTest.run();
             LayersTest.run();
             SearchTest.run();

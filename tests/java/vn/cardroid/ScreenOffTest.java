@@ -6,6 +6,18 @@ final class ScreenOffTest {
     }
 
     static void run() {
+        Check.test("darkIgnoresUserActivityWhenTouchRead", () -> {
+            Check.ok("activity, no tap", !ScreenOff.panelOn(true, true, true, 0, 5_000, 1_000, 0, 0));
+            Check.ok("double tap after dark", ScreenOff.panelOn(true, true, true, 3_000, 5_000, 1_000, 0, 0));
+            Check.ok("lit", !ScreenOff.panelOn(true, false, true, 3_000, 5_000, 1_000, 0, 0));
+            Check.ok("option off", !ScreenOff.panelOn(false, true, true, 3_000, 5_000, 1_000, 0, 0));
+        });
+        Check.test("tapBeforeDarkIgnored", () -> Check.ok("old tap", !ScreenOff.panelOn(true, true, true, 900, 5_000, 1_000, 0, 0)));
+        Check.test("darkFallbackWithoutTouchDevice", () -> {
+            Check.ok("touch lights", ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 0, 0));
+            Check.ok("power window ignored", !ScreenOff.panelOn(true, true, false, 0, 5_000, 1_000, 4_000, 6_000));
+        });
+        Check.test("screenOffSubtitle", () -> Check.eq("text", ScreenOff.SUBTITLE, "Chạm 2 lần hoặc bấm nút nguồn để sáng lại"));
         boolean[] both = {false, true};
         Check.test("guardOnWhenDark", () -> {
             Check.ok("fresh", ScreenOff.guardWanted(true, true, true, 0));
@@ -72,6 +84,17 @@ final class ScreenOffTest {
             Check.ok("not dark", !ScreenOff.panelOn(true, false, 2_000, 1_000));
             Check.ok("option off", !ScreenOff.panelOn(false, true, 2_000, 1_000));
             Check.ok("unreadable touch", !ScreenOff.panelOn(true, true, -1, 1_000));
+        });
+        Check.test("screenOffResetsTapsOnlyOnDarkEdge", () -> {
+            boolean was = false;
+            int resets = 0;
+            for (int i = 0; i < 6; i++) {
+                if (ScreenOff.resetTaps(was, true)) resets++;
+                was = true;
+            }
+            Check.ok("once while dark", resets == 1);
+            Check.ok("lit never", !ScreenOff.resetTaps(true, false) && !ScreenOff.resetTaps(false, false));
+            Check.ok("again after lit", ScreenOff.resetTaps(false, true));
         });
         Check.test("screenOffPowerWhileDarkStaysLit", () -> {
             Check.ok("lit", ScreenOff.afterPower(true) == ScreenOff.After.LIT);

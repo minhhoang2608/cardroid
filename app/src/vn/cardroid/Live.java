@@ -43,6 +43,12 @@ public final class Live {
     private static int attempts;
     /** Power key (#71): presses counted by a reader thread; true while the key device is being read. */
     private static volatile boolean powerKeys;
+    /** Double tap (#72): taps counted by a reader thread; true while the touchscreen is being read. */
+    private static volatile boolean touchRead;
+    private static volatile int doubleTaps;
+    private static volatile long tapAt;
+    private static volatile boolean tapReset;
+    private static boolean tapWasDark;
     private static volatile int presses;
     private static volatile long pressAt;
     private static volatile long ignoreFrom;
@@ -226,6 +232,59 @@ public final class Live {
                 wait = Math.min(60_000, wait * 2);
             }
         }, "power-keys");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Reads the touchscreen on a daemon thread and counts double taps. Not found: logs once, old path stays. */
+    private static void startTouches() {
+        Thread t = new Thread(() -> {
+            boolean logged = false;
+            long wait = 2_000;
+            while (true) {
+                Process p = null;
+                try {
+                    Tap.Device dev = Tap.device(sh("getevent -lp 2>/dev/null"));
+                    if (dev == null) {
+                        if (!logged) log("touch unavailable: no touchscreen");
+                        logged = true;
+                        touchRead = false;
+                        return;
+                    }
+                    Rect screen = wide();
+                    Tap.Gesture gesture = new Tap.Gesture(dev.maxX, dev.maxY, screen.width(), screen.height());
+                    p = new ProcessBuilder("getevent", "-lt", dev.path).redirectErrorStream(true).start();
+                    log("touch " + dev.path);
+                    touchRead = true;
+                    try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                        String line;
+                        while ((line = r.readLine()) != null) {
+                            if (tapReset) {
+                                tapReset = false;
+                                gesture.reset();
+                            }
+                            if (gesture.feed(line)) {
+                                tapAt = android.os.SystemClock.uptimeMillis();
+                                doubleTaps++;
+                            }
+                        }
+                    }
+                    wait = 2_000;
+                } catch (Throwable e) {
+                    if (!logged) log("touch unavailable: " + e);
+                    logged = true;
+                } finally {
+                    if (p != null) p.destroy();
+                }
+                touchRead = false;
+                try {
+                    Thread.sleep(wait);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                wait = Math.min(60_000, wait * 2);
+            }
+        }, "touches");
         t.setDaemon(true);
         t.start();
     }
@@ -495,7 +554,9 @@ public final class Live {
         }
         Screen.init();
         startPowerKeys();
+        startTouches();
         int seenPresses = presses;
+        int seenTaps = doubleTaps;
         Reader reader = new Reader(templates);
         Rect patch = null;
         boolean overlay = false;
@@ -763,7 +824,20 @@ public final class Live {
                 long touch = Panel.lastUserActivity();
                 // A tap on the dark panel still reaches the focused app (nothing of ours covers it, the phone counts
                 // as interactive), so lighting the panel late means the user sees the result of the tap.
-                if (ScreenOff.panelOn(screenoff, Panel.dark(), touch, Panel.darkAt(), ignoreFrom, ignoreUntil) && Panel.on()) {
+                // A tap from before the dark must not count: the gesture starts afresh once it is dark.
+                boolean darkNow = Panel.dark();
+                if (ScreenOff.resetTaps(tapWasDark, darkNow)) tapReset = true;
+                tapWasDark = darkNow;
+                int taps = doubleTaps;
+                boolean tapped = taps != seenTaps;
+                seenTaps = taps;
+                if (touchRead) {
+                    if (ScreenOff.panelOn(screenoff, Panel.dark(), true, tapAt, touch, Panel.darkAt(), ignoreFrom, ignoreUntil)
+                            && tapped && Panel.on()) {
+                        log("panel on (double tap)");
+                        idle.touched(tapAt);
+                    }
+                } else if (ScreenOff.panelOn(screenoff, Panel.dark(), touch, Panel.darkAt(), ignoreFrom, ignoreUntil) && Panel.on()) {
                     log("panel on (touch)");
                     idle.touched(touch);
                 }

@@ -105,7 +105,7 @@ public final class MainActivity extends Activity {
         View[] lockRow = new View[2];
         View[] liftRow = new View[2];
         boolean hasLift = Hub.liftSensor(this) != null;
-        setting(page, "Tắt hẳn màn hình khi chạy", "Chạm hoặc bấm nút nguồn để sáng lại", Hub.SCREENOFF,
+        setting(page, "Tắt hẳn màn hình khi chạy", ScreenOff.SUBTITLE, Hub.SCREENOFF,
                 ScreenOff.DEFAULT, 0, on -> {
                     for (View v : lockRow) v.setVisibility(ScreenOff.lockRowShown(on) ? View.VISIBLE : View.GONE);
                     for (View v : liftRow) v.setVisibility(Lift.rowShown(on, hasLift) ? View.VISIBLE : View.GONE);
