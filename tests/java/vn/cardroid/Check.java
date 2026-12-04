@@ -60,11 +60,13 @@ public final class Check {
             PowerKeyTest.run();
             LiftTest.run();
             LayersTest.run();
+            SearchTest.run();
         }
         if (suite.equals("golden") || suite.equals("all")) {
             ReaderGoldenTest.run(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
             ReaderSizesTest.run(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
             CellsTest.runGolden(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
+            SearchTest.runGolden(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
             DiagGoldenTest.run(args.length > 1 ? args[1] : "tests/golden", args.length > 2 ? args[2] : "app/assets/templates.txt");
         }
         for (String f : failures) System.out.println("FAIL " + f);

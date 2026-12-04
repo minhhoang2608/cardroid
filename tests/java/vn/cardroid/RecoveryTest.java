@@ -14,6 +14,20 @@ final class RecoveryTest {
     }
 
     static void run() {
+        Check.test("locateNeverInUidMode", () -> {
+            for (boolean boxKnown : new boolean[] {true, false}) {
+                for (String state : new String[] {"ok", "nobubble", "nobackdrop", "none"}) {
+                    Check.ok("no locate in uid mode", !Recovery.locate(true, boxKnown, state, true));
+                    Check.eq("non-uid matches the old call", Recovery.locate(true, boxKnown, state, false),
+                            Recovery.locate(true, boxKnown, state));
+                }
+            }
+        });
+        Check.test("uidStepsVietmapHome", () -> {
+            Check.eq("steps", names(Recovery.steps(true, true, Recovery.locate(true, false, "nobubble", true))),
+                    "wake,vietmap,home");
+            Check.eq("black mode still opens black", names(Recovery.steps(false, true, false)), "wake,vietmap,black");
+        });
         Check.test("screenoffNeverStartsBlack", () -> {
             for (boolean vietmap : new boolean[] {true, false}) {
                 for (Recovery.Step s : Recovery.steps(true, vietmap)) {

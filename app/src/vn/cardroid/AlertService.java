@@ -246,7 +246,7 @@ public final class AlertService extends Service {
             noteShown = want;
             if (live) {
                 // Never leave a blank patch on screen when nothing is reading it.
-                if (Hub.readerAlive()) patch.show();
+                if (Hub.readerAlive() && !Hub.layersUid) patch.show();
                 else patch.hide();
                 boolean alive = Hub.readerAlive();
                 if (!alive && (ScreenOff.restartReader(readerWasAlive, alive, true) || tick % 10 == 9)) Shell.start();
@@ -330,7 +330,7 @@ public final class AlertService extends Service {
             showingLive = live;
             posted = false;
             artKey = "";
-            if (live && Hub.readerAlive()) patch.show();
+            if (live && Hub.readerAlive() && !Hub.layersUid) patch.show();
             title = alert.title;
             body = alert.body;
             limit = "?";

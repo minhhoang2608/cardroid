@@ -52,6 +52,11 @@ final class Recovery {
         return screenoff && (!boxKnown || !"ok".equals(state));
     }
 
+    /** In uid mode the bubble is found anywhere on the screen, so there is never a backdrop step to locate it. */
+    static boolean locate(boolean screenoff, boolean boxKnown, String state, boolean uid) {
+        return !uid && locate(screenoff, boxKnown, state);
+    }
+
     /** The wide search runs only over the backdrop: while locating on every frame, otherwise one in four. */
     static boolean wide(boolean black, boolean locating, long frames) {
         return black && (locating || frames % 4 == 0);

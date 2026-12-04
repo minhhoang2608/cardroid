@@ -33,6 +33,8 @@ public final class DataProvider extends ContentProvider {
             Hub.readerState = data.getString("state", "none");
             if ("ok".equals(Hub.readerState)) Hub.bubbleSeen = true;
         }
+        // The service hides the patch on its next tick (it runs on the main thread, this is a binder thread).
+        if (data != null && data.containsKey("layers")) Hub.layersUid = Layers.UID.equals(data.getString("layers"));
         if (data != null && data.containsKey("dark")) {
             Hub.panelDark = data.getBoolean("dark");
             Hub.panelDarkSeen = SystemClock.elapsedRealtime();
