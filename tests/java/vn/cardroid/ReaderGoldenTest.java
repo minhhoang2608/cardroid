@@ -21,9 +21,15 @@ final class ReaderGoldenTest {
     }
 
     static void run(String goldenDir, String templates) throws Exception {
+        // A fresh Reader per folder keeps the x<n> numbering of each folder independent.
+        run(goldenDir, "bubble", templates);
+        run(goldenDir, "bubble-sizes", templates);
+    }
+
+    private static void run(String goldenDir, String folder, String templates) throws Exception {
         Reader reader = new Reader(Files.readAllLines(Path.of(templates), StandardCharsets.UTF_8).toArray(new String[0]));
-        File[] cases = new File(goldenDir, "bubble").listFiles((d, n) -> n.endsWith(".json"));
-        Check.test("golden: cases exist", () -> Check.ok("tests/golden/bubble has cases", cases != null && cases.length > 0));
+        File[] cases = new File(goldenDir, folder).listFiles((d, n) -> n.endsWith(".json"));
+        Check.test("golden: cases exist", () -> Check.ok("tests/golden/" + folder + " has cases", cases != null && cases.length > 0));
         if (cases == null) return;
         Arrays.sort(cases);
         for (File c : cases) {
@@ -34,7 +40,7 @@ final class ReaderGoldenTest {
             int w = img.getWidth();
             int h = img.getHeight();
             Reader.Result r = reader.read(img.getRGB(0, 0, w, h, null, 0, w), w, h);
-            Check.test("golden " + c.getName(), () -> {
+            Check.test("golden " + folder + "/" + c.getName(), () -> {
                 compare(expected, "found", String.valueOf(r.found));
                 compare(expected, "red", String.valueOf(r.red));
                 compare(expected, "limit", r.limit);
