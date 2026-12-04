@@ -39,6 +39,8 @@ public final class Live {
     /** Who calls, from Android 12; null on Android 11, which takes the package name instead. */
     private static Object attribution;
     private static volatile boolean recovering;
+    /** A power-press thread is switching the panel itself (#87). */
+    private static volatile boolean pressing;
     private static long nextRecover;
     private static int attempts;
     /** Power key (#71): presses counted by a reader thread; true while the key device is being read. */
@@ -181,7 +183,10 @@ public final class Live {
                         Thread.sleep(step.sleepMs);
                     } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
-                if (ScreenOff.afterRecover(screenoff, darkBefore, trip.mayDark()) == ScreenOff.After.DARK && Panel.off()) resend = true;
+                if (ScreenOff.afterRecover(screenoff, darkBefore, trip.mayDark()) == ScreenOff.After.DARK && Panel.off()) {
+                    resend = true;
+                    log("panel off (after recovery)");
+                }
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
@@ -305,6 +310,7 @@ public final class Live {
     private static void powerPressed(PowerKey.Action target, IdleTimer idle) {
         if (recovering) return;
         recovering = true;
+        pressing = true;
         new Thread(() -> {
             try {
                 Thread.sleep(300);
@@ -361,6 +367,7 @@ public final class Live {
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
+                pressing = false;
                 recovering = false;
             }
         }).start();
@@ -370,6 +377,7 @@ public final class Live {
     private static void wakeAfterPower(ScreenOff.After after, IdleTimer idle) {
         if (recovering) return;
         recovering = true;
+        pressing = true;
         new Thread(() -> {
             try {
                 if (inCall()) {
@@ -395,6 +403,7 @@ public final class Live {
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
+                pressing = false;
                 recovering = false;
             }
         }).start();
@@ -593,6 +602,7 @@ public final class Live {
         boolean black = false;
         boolean locked = false;
         boolean screenoff = false;
+        long nextModeCheck = 0;
         boolean awake = false;
         boolean boxKnown = true;
         int call = Call.IDLE;
@@ -824,6 +834,17 @@ public final class Live {
                     if (target != PowerKey.Action.NONE) powerPressed(target, idle);
                 }
             }
+            if (screenoff && Panel.dark() && now >= nextModeCheck) {
+                nextModeCheck = now + ScreenOff.MODE_POLL_MS;
+                int mode = Panel.powerMode();
+                if (ScreenOff.litBySystem(true, mode, pressing, android.os.SystemClock.uptimeMillis(), Panel.darkAt())) {
+                    Panel.lit();
+                    log("panel lit by system");
+                    idle.start(android.os.SystemClock.uptimeMillis());
+                    tapReset = true;
+                    resend = true;
+                }
+            }
             if (!powerKeys && screenoff && !interactive && wasInteractive && !recovering) {
                 // Power press: Android did not know the panel was dark, so it went to sleep. Wake it again.
                 long gap = now - lastWake;
@@ -831,6 +852,7 @@ public final class Live {
                 ScreenOff.After after = trip.mayDark() ? ScreenOff.afterPower(Panel.dark()) : ScreenOff.After.LIT;
                 screenoffWakeAt = now + (gap < 5_000 ? 5_000 : 700);
                 screenoffAfter = after;
+                pressAt = android.os.SystemClock.uptimeMillis();
                 Panel.slept();
                 log("power press, wake in " + (screenoffWakeAt - now) + " ms");
             }

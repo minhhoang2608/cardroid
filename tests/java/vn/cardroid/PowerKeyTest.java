@@ -95,6 +95,12 @@ final class PowerKeyTest {
             Check.ok("after", !PowerKey.recoveryQuiet(5_000 + PowerKey.QUIET_MS, 5_000));
             Check.ok("no press", !PowerKey.recoveryQuiet(10_000, 0));
         });
+        Check.test("recoveryHoldWindow", () -> {
+            Check.eq("window", 15_000L, PowerKey.QUIET_MS);
+            Check.ok("inside", PowerKey.recoveryQuiet(5_000 + 14_999, 5_000));
+            Check.ok("edge", !PowerKey.recoveryQuiet(5_000 + 15_000, 5_000));
+            Check.ok("no press", !PowerKey.recoveryQuiet(100_000, 0));
+        });
         Check.test("powerPressIsNotATouch", () -> {
             long press = 10_000;
             long from = PowerKey.ignoreFrom(press);
