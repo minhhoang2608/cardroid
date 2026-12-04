@@ -33,6 +33,10 @@ public final class DataProvider extends ContentProvider {
             Hub.readerState = data.getString("state", "none");
             if ("ok".equals(Hub.readerState)) Hub.bubbleSeen = true;
         }
+        if (data != null && data.containsKey("dark")) {
+            Hub.panelDark = data.getBoolean("dark");
+            Hub.panelDarkSeen = SystemClock.elapsedRealtime();
+        }
         if (data != null) {
             Diag.apply(DiagLog.APP, data.getBoolean(Diag.START), Diag.entry(data.getLong(Diag.TIME, 0),
                     data.getString(Diag.RESULT), data.getString(Diag.REASON)));

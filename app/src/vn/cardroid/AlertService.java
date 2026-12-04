@@ -100,8 +100,11 @@ public final class AlertService extends Service {
 
     /** Follows the lock at once; re-added when the bubble came back, because the newest window is on top. */
     void guard() {
-        guard.set(live && Hub.blackShown && Lock.locked(this), bubbleAnew
-                && "ok".equals(Hub.readerState));
+        boolean again = bubbleAnew && "ok".equals(Hub.readerState);
+        boolean dark = ScreenOff.guardWanted(Hub.screenOff(this), live, Hub.panelDark,
+                SystemClock.elapsedRealtime() - Hub.panelDarkSeen);
+        if (dark) guard.set(Guard.DARK, again);
+        else guard.set(live && Hub.blackShown && Lock.locked(this) ? Guard.LOCK : Guard.OFF, again);
     }
 
     /** Called by DataProvider on the main thread. */
@@ -217,6 +220,7 @@ public final class AlertService extends Service {
                 if (!alive && (ScreenOff.restartReader(readerWasAlive, alive, true) || tick % 10 == 9)) Shell.start();
                 readerWasAlive = alive;
             }
+            guard();
             publish();
             beat(posted ? WatchService.BEAT : WatchService.BYE);
             tick++;
@@ -274,7 +278,7 @@ public final class AlertService extends Service {
         if (running && !INTRO.equals(action) && LIVE.equals(action) != live) {
             running = false;
             patch.hide();
-            guard.set(false, false);
+            guard.set(Guard.OFF, false);
         }
         if (INTRO.equals(action)) beginIntro();
         if (!running) waitUntil = SystemClock.elapsedRealtime() + 20_000;
@@ -311,7 +315,7 @@ public final class AlertService extends Service {
         showingLive = false;
         lost = false;
         patch.hide();
-        guard.set(false, false);
+        guard.set(Guard.OFF, false);
         handler.removeCallbacksAndMessages(null);
         unregisterReceiver(carReceiver);
         beat(WatchService.BYE);

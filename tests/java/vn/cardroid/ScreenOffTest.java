@@ -7,6 +7,26 @@ final class ScreenOffTest {
 
     static void run() {
         boolean[] both = {false, true};
+        Check.test("guardOnWhenDark", () -> {
+            Check.ok("fresh", ScreenOff.guardWanted(true, true, true, 0));
+            Check.ok("edge", ScreenOff.guardWanted(true, true, true, 2_999));
+        });
+        Check.test("guardOffWhenLitOrStoppedOrOptionOff", () -> {
+            Check.ok("lit", !ScreenOff.guardWanted(true, true, false, 0));
+            Check.ok("alerts off", !ScreenOff.guardWanted(true, false, true, 0));
+            Check.ok("option off", !ScreenOff.guardWanted(false, true, true, 0));
+        });
+        Check.test("guardBackWhenDarkAgain", () -> {
+            boolean[] dark = {true, false, true};
+            boolean[] want = {true, false, true};
+            for (int i = 0; i < dark.length; i++)
+                Check.ok("step " + i, ScreenOff.guardWanted(true, true, dark[i], 10) == want[i]);
+        });
+        Check.test("guardOffWhenReaderGone", () -> {
+            Check.ok("stale", !ScreenOff.guardWanted(true, true, true, 3_001));
+            Check.ok("never seen", !ScreenOff.guardWanted(true, true, true, Long.MAX_VALUE / 2));
+            Check.ok("negative", !ScreenOff.guardWanted(true, true, true, -1));
+        });
         Check.test("screenOffDefaultIsOnAndLockRowHidden", () -> {
             Check.ok("default on", ScreenOff.DEFAULT);
             Check.eq("key", ScreenOff.KEY, "screenoff");

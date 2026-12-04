@@ -44,6 +44,14 @@ final class ScreenOff {
         return live && wasAlive && !alive;
     }
 
+    /** How long (ms) the reader's "dark" flag is trusted without a new exchange. */
+    static final long GUARD_FRESH_MS = 3_000;
+
+    /** Cover the dark panel so the first touch only lights it (#66). Missing or stale flag: no guard. */
+    static boolean guardWanted(boolean screenoff, boolean live, boolean dark, long ageMs) {
+        return screenoff && live && dark && ageMs >= 0 && ageMs <= GUARD_FRESH_MS;
+    }
+
     /** What the panel does after a power-button press and the wake that follows. */
     enum After { LIT, DARK }
 
