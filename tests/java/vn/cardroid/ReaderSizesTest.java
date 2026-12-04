@@ -110,11 +110,9 @@ final class ReaderSizesTest {
             for (int y = 0; y < h; y++) System.arraycopy(big, y * w, g, y * cut, cut);
             Reader.Result r = new Reader(lines).read(g, cut, h);
             Check.ok("found", r.found);
-            {
-                Check.ok("speed " + r.speed, r.speed.equals("?"));
-                Check.ok("camera " + r.camera, r.camera.equals("?"));
-                Check.ok("camera distance " + r.cameraDistance, r.cameraDistance.equals("?"));
-            }
+            Check.ok("speed " + r.speed, r.speed.equals("?"));
+            Check.ok("camera " + r.camera, r.camera.equals("?"));
+            Check.ok("camera distance " + r.cameraDistance, r.cameraDistance.equals("?"));
         });
     }
 }

@@ -274,7 +274,7 @@ public final class Live {
         boolean clear = !everywhere && backdrop(px, w, h, 0, h);
         Reader.Result r = clear || everywhere || signEdge(px, w, h) ? reader.read(px, w, h) : null;
         if (everywhere && r != null) clear = !r.found || around(px, w, h, r.box);
-        if (r != null && !clear && r.found) {
+        if (!everywhere && r != null && !clear && r.found) {
             // The left edge of a sign beside the bubble: everything else in the strip must be backdrop.
             int from = r.box[1];
             int to = Math.min(h, r.box[3] + 12);
