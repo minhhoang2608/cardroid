@@ -22,7 +22,6 @@ import java.util.zip.ZipFile;
  */
 public final class Live {
     private static final String PKG = "vn.cardroid";
-    private static final String VIETMAP = "vn.vietmap.live/.MainActivity";
     private static final long PERIOD_MS = 250;
     private static final long IDLE_MS = 3_000;
     private static long lastWake;
@@ -143,7 +142,7 @@ public final class Live {
     }
 
     /** Wakes the phone and opens what is missing. Runs on its own thread so reading never stops. */
-    private static void recover(String why, boolean vietmap, boolean userWaiting) {
+    private static void recover(String why, boolean vietmap, boolean userWaiting, boolean screenoff) {
         if (recovering) return;
         recovering = true;
         new Thread(() -> {
@@ -153,13 +152,10 @@ public final class Live {
                     return;
                 }
                 log("recover " + why + " vietmap=" + vietmap);
-                sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard");
-                if (vietmap) {
-                    sh("am start -n " + VIETMAP);
-                    Thread.sleep(4_000);
+                for (Recovery.Step step : Recovery.steps(screenoff, vietmap)) {
+                    sh(step.command);
+                    if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
-                sh("am start -n " + PKG + "/.BlackActivity");
-                Thread.sleep(2_000);
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
@@ -261,6 +257,7 @@ public final class Live {
         boolean wasInteractive = true;
         boolean black = false;
         boolean locked = false;
+        boolean screenoff = false;
         long leftAt = 0;
         long badSince = 0;
         long frames = 0;
@@ -285,6 +282,7 @@ public final class Live {
                 opened = true;
                 wasInteractive = true;
                 locked = false;
+                screenoff = order.getBoolean("screenoff");
                 leftAt = 0;
                 attempts = 0;
                 badSince = 0;
@@ -299,7 +297,7 @@ public final class Live {
                 log("start, car=" + order.getInt("car"));
                 sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
                 // Vietmap must show its bubble again after our patch exists, so it ends up on top.
-                recover("start", true, true);
+                recover("start", true, true, screenoff);
             }
             String state = "none";
             Reader.Result r = null;
@@ -371,13 +369,14 @@ public final class Live {
                 interactive = order.getBoolean("interactive");
                 black = order.getBoolean("black");
                 locked = order.getBoolean("locked");
-                if (order.getBoolean("want")
+                screenoff = order.getBoolean("screenoff");
+                if (order.getBoolean("want") && Recovery.blackChecks(screenoff)
                         && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
                     // A call just ended and the dim screen is gone: bring it back without reopening Vietmap.
                     attempts = 0;
                     badSince = now;
                     nextRecover = now + 6_000;
-                    recover("call ended", false, true);
+                    recover("call ended", false, true, screenoff);
                 }
                 if (!order.getBoolean("want")) {
                     active = false;
@@ -392,12 +391,13 @@ public final class Live {
                         // Our own dim screen kept the phone awake; let it sleep now.
                         if (black) sh("input keyevent KEYCODE_SLEEP");
                     }
+                    screenoff = false;
                     continue;
                 }
                 if (!order.getBoolean("running")) sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
             }
             // Screen switched off (power button or timeout): come back at once on the dim screen.
-            if (!interactive && wasInteractive && !recovering) {
+            if (Recovery.blackChecks(screenoff) && !interactive && wasInteractive && !recovering) {
                 // Pressed again within seconds: wait a little, so the phone never flickers on and off.
                 long gap = now - lastWake;
                 lastWake = now;
@@ -407,18 +407,18 @@ public final class Live {
                 wakeAt = nextRecover;
             }
             wasInteractive = interactive;
-            if (!interactive && wakeAt > 0 && now >= wakeAt) {
+            if (Recovery.blackChecks(screenoff) && !interactive && wakeAt > 0 && now >= wakeAt) {
                 wakeAt = 0;
                 nextRecover = now + 6_000;
-                recover("screen off", false, false);
+                recover("screen off", false, false, screenoff);
             }
             if (interactive) wakeAt = 0;
             // Left the dim screen without unlocking it: an accident, go back.
-            if (locked && !black && interactive && !recovering) {
+            if (Recovery.blackChecks(screenoff) && locked && !black && interactive && !recovering) {
                 if (leftAt == 0) leftAt = now;
                 if (now - leftAt > 1_000) {
                     leftAt = now + 2_000;
-                    recover("left while locked", false, false);
+                    recover("left while locked", false, false, screenoff);
                 }
             } else {
                 leftAt = 0;
@@ -430,7 +430,7 @@ public final class Live {
                 attempts++;
                 nextRecover = now + Math.min(60_000, 10_000L * attempts);
                 recover(asked ? "asked" : state + " #" + attempts,
-                        asked || overlay || state.equals("nobubble"), asked);
+                        asked || overlay || state.equals("nobubble"), asked, screenoff);
             }
             if (frames % 2400 == 1) log("frames=" + frames + " cpu ms="
                     + android.os.Process.getElapsedCpuTime() + " " + lastKey);
