@@ -21,12 +21,32 @@ final class Panel {
     private static IBinder lockToken;
     private static Object power;
     private static boolean activityFailed;
+    private static long darkAt;
 
     private Panel() {
     }
 
     static boolean dark() {
         return dark;
+    }
+
+    /** Uptime (ms) when the panel went dark. */
+    static long darkAt() {
+        return darkAt;
+    }
+
+    /** The phone went to sleep and woke again: Android lights the panel by itself, so it is no longer dark. */
+    static void slept() {
+        dark = false;
+    }
+
+    /** 1 interactive, 0 not, -1 unknown (the caller falls back to the app's value). Never throws. */
+    static int interactive() {
+        try {
+            return (Boolean) power().getClass().getMethod("isInteractive").invoke(power()) ? 1 : 0;
+        } catch (Throwable e) {
+            return -1;
+        }
     }
 
     static boolean off() {
@@ -45,6 +65,7 @@ final class Panel {
             if (tokens.length == 0) return false;
             for (IBinder token : tokens) set.invoke(null, token, mode);
             dark = mode == POWER_MODE_OFF;
+            if (dark) darkAt = SystemClock.uptimeMillis();
             return true;
         } catch (Throwable e) {
             Live.log("panel " + (mode == POWER_MODE_OFF ? "off" : "on") + " failed: " + e);

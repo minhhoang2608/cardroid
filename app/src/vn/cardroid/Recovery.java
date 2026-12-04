@@ -34,6 +34,13 @@ final class Recovery {
         return list;
     }
 
+    /** After a power press in screen-off mode: only wake the phone, so the previous screen comes back (no Vietmap, no HOME). */
+    static List<Step> wakeSteps() {
+        List<Step> list = new ArrayList<>();
+        list.add(new Step("wake", "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard", 0));
+        return list;
+    }
+
     /** Whether the checks that only make sense with our dim screen run (screen off, call ended, left while locked). */
     static boolean blackChecks(boolean screenoff) {
         return !screenoff;

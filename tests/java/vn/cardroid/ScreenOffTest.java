@@ -37,5 +37,23 @@ final class ScreenOffTest {
                     for (boolean c : both)
                         for (boolean d : both) Check.ok("option off", !ScreenOff.panelOff(false, a, b, c, d));
         });
+        Check.test("screenOffPanelOnAfterTouch", () -> {
+            Check.ok("later touch", ScreenOff.panelOn(true, true, 2_000, 1_000));
+            Check.ok("touch before", !ScreenOff.panelOn(true, true, 500, 1_000));
+            Check.ok("touch at the same time", !ScreenOff.panelOn(true, true, 1_000, 1_000));
+            Check.ok("not dark", !ScreenOff.panelOn(true, false, 2_000, 1_000));
+            Check.ok("option off", !ScreenOff.panelOn(false, true, 2_000, 1_000));
+            Check.ok("unreadable touch", !ScreenOff.panelOn(true, true, -1, 1_000));
+        });
+        Check.test("screenOffPowerWhileDarkStaysLit", () -> {
+            Check.ok("lit", ScreenOff.afterPower(true) == ScreenOff.After.LIT);
+        });
+        Check.test("screenOffPowerWhileLitGoesDark", () -> {
+            Check.ok("dark", ScreenOff.afterPower(false) == ScreenOff.After.DARK);
+        });
+        Check.test("screenOffPollsFastWhileDark", () -> {
+            Check.ok("dark 250", ScreenOff.pollMs(true) == 250);
+            Check.ok("lit 1000", ScreenOff.pollMs(false) == 1_000);
+        });
     }
 }
