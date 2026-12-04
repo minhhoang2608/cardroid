@@ -295,6 +295,7 @@ public final class Live {
         long screenoffWakeAt = 0;
         ScreenOff.After screenoffAfter = ScreenOff.After.DARK;
         IdleTimer idle = new IdleTimer(IdleTimer.IDLE_MS);
+        ScreenOff.Trip trip = new ScreenOff.Trip();
         long leftAt = 0;
         long badSince = 0;
         long frames = 0;
@@ -322,6 +323,8 @@ public final class Live {
                 screenoff = order.getBoolean("screenoff");
                 awake = order.getBoolean("awake");
                 call = order.getInt("call");
+                trip.reset();
+                trip.next(screenoff, call, order.getInt("car") == 2, Panel.dark());
                 if (screenoff) {
                     idle.start(android.os.SystemClock.uptimeMillis());
                     Panel.hold(awake);
@@ -417,10 +420,27 @@ public final class Live {
                 awake = order.getBoolean("awake");
                 call = order.getInt("call");
                 if (screenoff && !wasScreenoff) idle.start(android.os.SystemClock.uptimeMillis());
-                if (screenoff) Panel.hold(awake);
-                else if (wasScreenoff) {
+                ScreenOff.Event ev = trip.next(screenoff, call, order.getInt("car") == 2, Panel.dark());
+                if (screenoff && trip.mayDark()) Panel.hold(awake);
+                else if (wasScreenoff && !screenoff) {
                     idle.stop();
                     Panel.release();
+                }
+                long upNow = android.os.SystemClock.uptimeMillis();
+                if (ev == ScreenOff.Event.CALL_LIGHT) {
+                    if (Panel.on()) log("panel on (call)");
+                } else if (ev == ScreenOff.Event.CALL_ENDED) {
+                    idle.start(upNow);
+                } else if (ev == ScreenOff.Event.CAR_GONE) {
+                    if (Panel.dark()) Panel.on();
+                    idle.stop();
+                    Panel.release();
+                    log("car gone, panel kept lit");
+                } else if (ev == ScreenOff.Event.RECONNECT) {
+                    idle.start(upNow);
+                    Panel.hold(awake);
+                    log("car back");
+                    recover("reconnect", true, true, true);
                 }
                 if (order.getBoolean("want") && Recovery.blackChecks(screenoff)
                         && callBack.relaunch(order.getInt("call"), order.getInt("car") == 2, black, recovering)) {
@@ -443,6 +463,7 @@ public final class Live {
                         // Our own dim screen kept the phone awake; let it sleep now.
                         if (black) sh("input keyevent KEYCODE_SLEEP");
                     }
+                    if (Panel.dark()) Panel.on();
                     screenoff = false;
                     idle.stop();
                     Panel.release();
@@ -459,7 +480,7 @@ public final class Live {
                 // Power press: Android did not know the panel was dark, so it went to sleep. Wake it again.
                 long gap = now - lastWake;
                 lastWake = now;
-                ScreenOff.After after = ScreenOff.afterPower(Panel.dark());
+                ScreenOff.After after = trip.mayDark() ? ScreenOff.afterPower(Panel.dark()) : ScreenOff.After.LIT;
                 screenoffWakeAt = now + (gap < 5_000 ? 5_000 : 700);
                 screenoffAfter = after;
                 Panel.slept();
@@ -493,7 +514,7 @@ public final class Live {
                 }
                 // Unreadable: count as touched now, so the panel is never turned off blind.
                 idle.touched(touch < 0 ? uptime : touch);
-                if (ScreenOff.panelOff(screenoff, interactive, Panel.dark(), call != Call.IDLE, idle.due(uptime))
+                if (ScreenOff.panelOff(screenoff, interactive, Panel.dark(), call != Call.IDLE, idle.due(uptime)) && trip.mayDark()
                         && Panel.off()) log("panel off");
             }
             if (Recovery.blackChecks(screenoff) && !interactive && wakeAt > 0 && now >= wakeAt) {

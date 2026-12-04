@@ -55,5 +55,93 @@ final class ScreenOffTest {
             Check.ok("dark 250", ScreenOff.pollMs(true) == 250);
             Check.ok("lit 1000", ScreenOff.pollMs(false) == 1_000);
         });
+        trips();
+    }
+
+    private static final int I = Call.IDLE, R = Call.RINGING, C = Call.IN_CALL;
+
+    private static void trips() {
+        Check.test("tripRingingWhileDarkLightsPanel", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, true);
+            Check.ok("ring", t.next(true, R, true, true) == ScreenOff.Event.CALL_LIGHT);
+        });
+        Check.test("tripInCallWhileDarkLightsPanel", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, true);
+            Check.ok("in call", t.next(true, C, true, true) == ScreenOff.Event.CALL_LIGHT);
+        });
+        Check.test("tripCallWhileLitDoesNothing", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, false);
+            Check.ok("lit", t.next(true, R, true, false) == ScreenOff.Event.NONE);
+        });
+        Check.test("tripCallLightsOnlyOnce", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, true);
+            t.next(true, R, true, true);
+            Check.ok("again", t.next(true, R, true, true) == ScreenOff.Event.NONE);
+            Check.ok("answered", t.next(true, C, true, true) == ScreenOff.Event.NONE);
+        });
+        Check.test("tripCallEndedRestartsIdle", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, C, true, false);
+            Check.ok("ended", t.next(true, I, true, false) == ScreenOff.Event.CALL_ENDED);
+            IdleTimer idle = new IdleTimer(IdleTimer.IDLE_MS);
+            idle.start(100_000);
+            Check.ok("not due", !idle.due(100_000 + IdleTimer.IDLE_MS - 100));
+            Check.ok("due", idle.due(100_000 + IdleTimer.IDLE_MS));
+        });
+        Check.test("tripCallEndedAfterCarGoneStaysLit", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, C, true, false);
+            Check.ok("gone", t.next(true, C, false, false) == ScreenOff.Event.CAR_GONE);
+            Check.ok("ended", t.next(true, I, false, false) == ScreenOff.Event.NONE);
+            Check.ok("no dark", !t.mayDark());
+        });
+        Check.test("tripCarGoneLightsAndNeverDarkAgain", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, false);
+            Check.ok("mayDark", t.mayDark());
+            Check.ok("gone", t.next(true, I, false, true) == ScreenOff.Event.CAR_GONE);
+            Check.ok("call", t.next(true, R, false, true) == ScreenOff.Event.NONE);
+            Check.ok("idle", t.next(true, I, false, false) == ScreenOff.Event.NONE);
+            Check.ok("no dark", !t.mayDark());
+        });
+        Check.test("tripManualStartWithoutCarNoCarGone", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            for (int i = 0; i < 3; i++) Check.ok("none", t.next(true, I, false, false) == ScreenOff.Event.NONE);
+            Check.ok("mayDark", t.mayDark());
+        });
+        Check.test("tripReconnectAfterCarGone", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, false);
+            t.next(true, I, false, false);
+            Check.ok("back", t.next(true, I, true, false) == ScreenOff.Event.RECONNECT);
+            Check.ok("mayDark", t.mayDark());
+            Check.ok("once", t.next(true, I, true, false) == ScreenOff.Event.NONE);
+        });
+        Check.test("tripReconnectWithOptionOffIsNone", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(false, I, true, false);
+            Check.ok("gone", t.next(false, I, false, false) == ScreenOff.Event.NONE);
+            Check.ok("back", t.next(false, I, true, false) == ScreenOff.Event.NONE);
+            Check.ok("mayDark", t.mayDark());
+        });
+        Check.test("tripResetForgetsCarGone", () -> {
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            t.next(true, I, true, false);
+            t.next(true, I, false, false);
+            t.reset();
+            Check.ok("mayDark", t.mayDark());
+            Check.ok("fresh", t.next(true, I, true, false) == ScreenOff.Event.NONE);
+        });
+        Check.test("tripOptionOffAlwaysNone", () -> {
+            boolean[] both = {false, true};
+            int[] calls = {I, R, C};
+            ScreenOff.Trip t = new ScreenOff.Trip();
+            for (int c : calls) for (boolean car : both) for (boolean d : both)
+                Check.ok("none", t.next(false, c, car, d) == ScreenOff.Event.NONE);
+        });
     }
 }
