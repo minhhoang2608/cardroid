@@ -23,6 +23,21 @@ final class ScreenOff {
         return screenoff && interactive && !dark && !inCall && due;
     }
 
+    /** Light the panel now: alerts stopped, or the option went from on to off while it was on (#47). */
+    static boolean lightNow(boolean wasScreenoff, boolean screenoff, boolean want) {
+        return !want || (wasScreenoff && !screenoff);
+    }
+
+    /** A freshly started reader lights the panel when Android says it is interactive (1); never when 0 or -1. */
+    static boolean lightOnStart(int interactive) {
+        return interactive == 1;
+    }
+
+    /** App side: restart the reader at once when it goes from alive to dead while alerts are on. */
+    static boolean restartReader(boolean wasAlive, boolean alive, boolean live) {
+        return live && wasAlive && !alive;
+    }
+
     /** What the panel does after a power-button press and the wake that follows. */
     enum After { LIT, DARK }
 
