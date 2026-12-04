@@ -24,6 +24,9 @@ public final class Live {
     private static final String PKG = "vn.cardroid";
     private static final long PERIOD_MS = 250;
     private static final long IDLE_MS = 3_000;
+    /** The app's screen-off option as last answered, and a request to send the next exchange at once. */
+    private static volatile boolean screenOn;
+    private static volatile boolean resend;
     private static long lastWake;
     private static long wakeAt;
     private static final int STRIP = 40;
@@ -80,6 +83,7 @@ public final class Live {
             data.putFloat("density", slot.density());
         }
         data.putBoolean("drawn", slot.shown());
+        data.putBoolean("dark", screenOn && Panel.dark());
         Bundle out = call(data);
         if (out == null || !out.getBoolean("answered")) return out;
         out.setClassLoader(Live.class.getClassLoader());
@@ -187,7 +191,10 @@ public final class Live {
                 }
                 Panel.slept();
                 if (after == ScreenOff.After.DARK) {
-                    if (Panel.off()) log("panel off");
+                    if (Panel.off()) {
+                        log("panel off");
+                        resend = true;
+                    }
                 } else {
                     // Some ROMs do not reset the panel power mode on wake: light it once to be sure.
                     Panel.on();
@@ -363,6 +370,7 @@ public final class Live {
                 wasInteractive = true;
                 locked = false;
                 screenoff = order.getBoolean("screenoff");
+                screenOn = screenoff;
                 awake = order.getBoolean("awake");
                 boxKnown = order.getBoolean("boxKnown");
                 call = order.getInt("call");
@@ -414,10 +422,11 @@ public final class Live {
             }
             Bundle order = null;
             boolean asked = false;
-            String key = state + lastEdge + (r == null ? "" : r);
+            String key = state + lastEdge + Panel.dark() + (r == null ? "" : r);
             DiagLog.Entry entry = tracker.next(now, state, r);
             if (entry != null) pending = entry;
-            if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null || freshStart) {
+            if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null || freshStart || resend) {
+                resend = false;
                 Bundle data = new Bundle();
                 data.putString("state", (recovering || locator.active()) && !state.equals("ok") ? "recovering" : state);
                 data.putLong("seen", now);
@@ -460,6 +469,7 @@ public final class Live {
                 locked = order.getBoolean("locked");
                 boolean wasScreenoff = screenoff;
                 screenoff = order.getBoolean("screenoff");
+                screenOn = screenoff;
                 awake = order.getBoolean("awake");
                 boxKnown = order.getBoolean("boxKnown");
                 call = order.getInt("call");

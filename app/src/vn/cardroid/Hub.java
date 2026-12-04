@@ -31,6 +31,9 @@ final class Hub {
     static volatile boolean shizuku;
     /** Our own picture has been on the dashboard since the car connected. */
     static volatile boolean drawn;
+    /** The reader holds the panel dark (screen-off mode), and when it said so. */
+    static volatile boolean panelDark;
+    static volatile long panelDarkSeen = Long.MIN_VALUE / 2;
     /** BlackActivity is in front. */
     static volatile boolean blackShown;
     /** A wireless hiccup must not close and reopen everything. */
