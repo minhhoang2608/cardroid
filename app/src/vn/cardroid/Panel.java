@@ -17,7 +17,9 @@ final class Panel {
     /** PowerManager.SCREEN_BRIGHT_WAKE_LOCK (the old, deprecated flag still works for the shell user). */
     private static final int SCREEN_BRIGHT_WAKE_LOCK = 0x0000000a;
 
-    private static boolean dark;
+    private static volatile boolean dark;
+    private static long[] lastIds = new long[0];
+    private static boolean modeFailed;
     private static IBinder lockToken;
     private static Object power;
     private static boolean activityFailed;
@@ -36,7 +38,7 @@ final class Panel {
     }
 
     /** The phone went to sleep and woke again: Android lights the panel by itself, so it is no longer dark. */
-    static void slept() {
+    static synchronized void slept() {
         dark = false;
     }
 
@@ -57,7 +59,26 @@ final class Panel {
         return set(POWER_MODE_NORMAL);
     }
 
-    private static boolean set(int mode) {
+    /** The system lit the panel on its own: forget that it was dark, without touching SurfaceControl (#87). */
+    static synchronized void lit() {
+        dark = false;
+    }
+
+    /** 1 if a switched-off physical display is On, 0 if all are Off, -1 unknown. Never throws. */
+    static int powerMode() {
+        try {
+            int m = ScreenOff.powerMode(Live.sh("dumpsys SurfaceFlinger --displays"), lastIds);
+            if (m < 0 && !modeFailed) {
+                modeFailed = true;
+                Live.log("panel power mode unreadable");
+            }
+            return m;
+        } catch (Throwable e) {
+            return -1;
+        }
+    }
+
+    private static synchronized boolean set(int mode) {
         try {
             Class<?> sc = Class.forName("android.view.SurfaceControl");
             Method set = sc.getMethod("setDisplayPowerMode", IBinder.class, int.class);
@@ -83,6 +104,7 @@ final class Panel {
         }
         long[] ids = (long[]) owner.getMethod("getPhysicalDisplayIds").invoke(null);
         Method token = owner.getMethod("getPhysicalDisplayToken", long.class);
+        lastIds = ids;
         IBinder[] out = new IBinder[ids.length];
         for (int i = 0; i < ids.length; i++) out[i] = (IBinder) token.invoke(null, ids[i]);
         return out;

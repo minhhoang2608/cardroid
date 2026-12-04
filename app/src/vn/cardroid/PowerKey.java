@@ -66,7 +66,7 @@ final class PowerKey {
     static final long CAR_POLL_MS = 1_000;
     static final long CAR_POLL_STEP_MS = 200;
     /** Bubble-lost recovery stays quiet this long after a press (ms). */
-    static final long QUIET_MS = 8_000;
+    static final long QUIET_MS = 15_000;
 
     /** The focus lines name Android Auto's virtual-device activity, the one that blanks the phone screen. */
     static boolean carBlanking(String focus) {

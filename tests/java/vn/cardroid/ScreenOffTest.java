@@ -250,5 +250,42 @@ final class ScreenOffTest {
             Check.ok("mode off", ScreenOff.afterRecover(false, true, true) == ScreenOff.After.LIT);
             Check.ok("car gone", ScreenOff.afterRecover(true, true, false) == ScreenOff.After.LIT);
         });
+        Check.test("powerModeOff", () -> {
+            Check.eq("off", 0, ScreenOff.powerMode(sample(111, "Off"), new long[] {111}));
+        });
+        Check.test("powerModeOn", () -> {
+            Check.eq("on", 1, ScreenOff.powerMode(sample(111, "On"), new long[] {111}));
+        });
+        Check.test("powerModeSeveralDisplays", () -> {
+            String two = sample(111, "Off") + sample(222, "On");
+            Check.eq("follows ids", 0, ScreenOff.powerMode(two, new long[] {111}));
+            Check.eq("any on", 1, ScreenOff.powerMode(two, new long[] {111, 222}));
+            Check.eq("several no ids", -1, ScreenOff.powerMode(two, new long[0]));
+            Check.eq("single no ids", 0, ScreenOff.powerMode(sample(111, "Off"), new long[0]));
+        });
+        Check.test("powerModeGarbage", () -> {
+            long[] ids = {111};
+            Check.eq("null", -1, ScreenOff.powerMode(null, ids));
+            Check.eq("empty", -1, ScreenOff.powerMode("", ids));
+            Check.eq("no service", -1, ScreenOff.powerMode("Can't find service: SurfaceFlinger", ids));
+            Check.eq("no mode", -1, ScreenOff.powerMode("Display 111 (physical):\n  other=1\n", ids));
+            Check.eq("doze", -1, ScreenOff.powerMode(sample(111, "Doze"), ids));
+            Check.eq("unknown id", -1, ScreenOff.powerMode(sample(222, "On"), ids));
+        });
+        Check.test("litBySystemDecision", () -> {
+            Check.ok("lit", ScreenOff.litBySystem(true, 1, false, 10_000, 5_000));
+            Check.ok("not dark", !ScreenOff.litBySystem(false, 1, false, 10_000, 5_000));
+            Check.ok("mode off", !ScreenOff.litBySystem(true, 0, false, 10_000, 5_000));
+            Check.ok("mode unknown", !ScreenOff.litBySystem(true, -1, false, 10_000, 5_000));
+            Check.ok("busy", !ScreenOff.litBySystem(true, 1, true, 10_000, 5_000));
+            Check.ok("grace", !ScreenOff.litBySystem(true, 1, false, 5_000 + ScreenOff.LIT_GRACE_MS - 1, 5_000));
+        });
+        Check.test("afterRecoverDarkAgain", () -> {
+            // darkBefore is taken at the start of the recovery, so a flag cleared meanwhile does not matter.
+            Check.ok("dark again", ScreenOff.afterRecover(true, true, true) == ScreenOff.After.DARK);
+        });
+    }
+    private static String sample(long id, String mode) {
+        return "Display " + id + " (physical, \"Integrated display\"):\n    powerMode=" + mode + "\n    activeConfig=1\n";
     }
 }

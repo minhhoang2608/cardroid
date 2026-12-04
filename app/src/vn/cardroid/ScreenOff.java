@@ -52,6 +52,69 @@ final class ScreenOff {
         return screenoff && live && dark && ageMs >= 0 && ageMs <= GUARD_FRESH_MS;
     }
 
+    /** How often (ms) the reader asks SurfaceFlinger for the panel power mode while it thinks the panel is dark (#87). */
+    static final long MODE_POLL_MS = 1_000;
+    /** After the reader switched the panel off, the reported mode may lag this long (ms). */
+    static final long LIT_GRACE_MS = 1_000;
+
+    /**
+     * Power mode of the physical displays in "dumpsys SurfaceFlinger --displays": 1 if any of the given ids is On,
+     * 0 if all are Off, -1 for anything else (never guess). With no ids, a single powerMode= is used.
+     */
+    static int powerMode(String dumpsys, long[] ids) {
+        if (dumpsys == null || dumpsys.isEmpty()) return -1;
+        java.util.List<String> words = new java.util.ArrayList<>();
+        java.util.List<Long> owners = new java.util.ArrayList<>();
+        long current = -1;
+        for (String raw : dumpsys.split("\n")) {
+            String line = raw.trim();
+            if (line.startsWith("Display ")) {
+                int i = 8;
+                while (i < line.length() && Character.isDigit(line.charAt(i))) i++;
+                if (i > 8) {
+                    try {
+                        current = Long.parseLong(line.substring(8, i));
+                    } catch (NumberFormatException e) {
+                        current = -1;
+                    }
+                } else {
+                    current = -1;
+                }
+            }
+            int at = line.indexOf("powerMode=");
+            if (at >= 0) {
+                int from = at + 10;
+                int to = from;
+                while (to < line.length() && Character.isLetterOrDigit(line.charAt(to))) to++;
+                words.add(line.substring(from, to));
+                owners.add(current);
+            }
+        }
+        if (words.isEmpty()) return -1;
+        if (ids == null || ids.length == 0) return words.size() == 1 ? modeOf(words.get(0)) : -1;
+        boolean anyOn = false;
+        for (long id : ids) {
+            int found = -1;
+            for (int i = 0; i < words.size(); i++) {
+                if (owners.get(i) == id) found = modeOf(words.get(i));
+            }
+            if (found < 0) return -1;
+            if (found == 1) anyOn = true;
+        }
+        return anyOn ? 1 : 0;
+    }
+
+    private static int modeOf(String word) {
+        if (word.equals("On")) return 1;
+        if (word.equals("Off")) return 0;
+        return -1;
+    }
+
+    /** The system lit the panel the reader switched off, and the reader did not just ask for that (#87). */
+    static boolean litBySystem(boolean dark, int mode, boolean busy, long now, long darkAt) {
+        return dark && mode == 1 && !busy && now - darkAt >= LIT_GRACE_MS;
+    }
+
     /** What the panel does after a power-button press and the wake that follows. */
     enum After { LIT, DARK }
 
