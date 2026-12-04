@@ -244,5 +244,11 @@ final class ScreenOffTest {
             Check.ok("may dark", t.mayDark());
             Check.ok("back", t.next(false, Call.IDLE, true, false) == ScreenOff.Event.NONE);
         });
+        Check.test("recoverKeepsDarkPanelDark", () -> {
+            Check.ok("dark", ScreenOff.afterRecover(true, true, true) == ScreenOff.After.DARK);
+            Check.ok("was lit", ScreenOff.afterRecover(true, false, true) == ScreenOff.After.LIT);
+            Check.ok("mode off", ScreenOff.afterRecover(false, true, true) == ScreenOff.After.LIT);
+            Check.ok("car gone", ScreenOff.afterRecover(true, true, false) == ScreenOff.After.LIT);
+        });
     }
 }

@@ -54,6 +54,7 @@ public final class Live {
     private static volatile long pressAt;
     private static volatile long ignoreFrom;
     private static volatile long ignoreUntil;
+    private static volatile ScreenOff.Trip trip = new ScreenOff.Trip();
     private static final Recovery.Locate locator = new Recovery.Locate();
     private static final Call.Back callBack = new Call.Back();
 
@@ -172,6 +173,7 @@ public final class Live {
                     return;
                 }
                 log("recover " + why + " vietmap=" + vietmap + (locate ? " locate" : ""));
+                boolean darkBefore = screenoff && Panel.dark();
                 for (Recovery.Step step : Recovery.steps(screenoff, vietmap, locate)) {
                     sh(step.command);
                     if (locate && step.name.equals("black")) {
@@ -179,6 +181,7 @@ public final class Live {
                         Thread.sleep(step.sleepMs);
                     } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
+                if (ScreenOff.afterRecover(screenoff, darkBefore, trip.mayDark()) == ScreenOff.After.DARK && Panel.off()) resend = true;
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
@@ -327,20 +330,34 @@ public final class Live {
                         }
                     }
                 } else {
-                    if (PowerKey.carActivity(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"))) {
-                        log("close android auto screen");
-                        sh("input keyevent KEYCODE_BACK");
-                        Thread.sleep(300);
-                    }
-                    if (target == PowerKey.Action.DARK) {
-                        if (Panel.off()) resend = true;
-                    } else {
-                        Panel.on();
-                        idle.start(android.os.SystemClock.uptimeMillis());
+                    boolean blanking = PowerKey.awaitCarBlanking(
+                            () -> sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"),
+                            ms -> {
+                                try {
+                                    Thread.sleep(ms);
+                                } catch (InterruptedException e) {
+                                    Thread.currentThread().interrupt();
+                                }
+                            }, PowerKey.CAR_POLL_MS, PowerKey.CAR_POLL_STEP_MS);
+                    for (String step : PowerKey.pressSteps(false, blanking, target)) {
+                        if (step.equals("power")) {
+                            log("undo android auto blanking");
+                            sh(PowerKey.POWER_KEY);
+                            Thread.sleep(300);
+                        } else if (step.equals("off")) {
+                            if (Panel.off()) resend = true;
+                        } else {
+                            Panel.on();
+                            idle.start(android.os.SystemClock.uptimeMillis());
+                        }
                     }
                 }
                 // Our own key events happened after the press: they are not touches either.
-                ignoreUntil = PowerKey.ignoreUntil(android.os.SystemClock.uptimeMillis());
+                long doneAt = android.os.SystemClock.uptimeMillis();
+                pressAt = doneAt;
+                ignoreFrom = PowerKey.ignoreFrom(doneAt);
+                ignoreUntil = PowerKey.ignoreUntil(doneAt);
+                tapReset = true;
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
@@ -583,7 +600,7 @@ public final class Live {
         long screenoffWakeAt = 0;
         ScreenOff.After screenoffAfter = ScreenOff.After.DARK;
         IdleTimer idle = new IdleTimer(IdleTimer.IDLE_MS);
-        ScreenOff.Trip trip = new ScreenOff.Trip();
+        trip = new ScreenOff.Trip();
         long leftAt = 0;
         long badSince = 0;
         long frames = 0;
@@ -880,6 +897,7 @@ public final class Live {
             // With the patch, another app on screen is fine, so a covered patch is only a passing thing
             // (notification shade, call screen). Without it the full backdrop has to come back.
             long patience = !state.equals("nobackdrop") ? 4_000 : overlay ? 15_000 : 8_000;
+            if (PowerKey.recoveryQuiet(android.os.SystemClock.uptimeMillis(), pressAt) && !asked) badSince = now;
             if (asked || interactive && badSince > 0 && now - badSince > patience && now > nextRecover) {
                 attempts++;
                 nextRecover = now + Math.min(60_000, 10_000L * attempts);
