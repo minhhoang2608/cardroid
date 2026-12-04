@@ -16,13 +16,10 @@ import android.view.WindowManager;
  * after the patch, which happens whenever Vietmap goes to the background again.
  */
 final class Patch {
-    /** Room right of the bubble that must be pure backdrop, see the reader. */
-    private static final int RIGHT = 62;
     /** Wider for a while when signs in force appear there; it would cover other apps' buttons all the time. */
     private static final long WIDE_MS = 8_000;
     private static volatile long wideUntil;
     private boolean wide;
-    private static final int MARGIN = 24;
 
     private final Context context;
     private final WindowManager windows;
@@ -35,7 +32,17 @@ final class Patch {
 
     static Rect rect(Context context) {
         SharedPreferences p = Hub.prefs(context);
-        return new Rect(p.getInt("l", 0), p.getInt("t", 450), p.getInt("r", 490) + (wideNow() ? Reader.EXTRA_TO : 0), p.getInt("b", 892));
+        int[] r = {p.getInt("l", 0), p.getInt("t", 450), p.getInt("r", 490), p.getInt("b", 892)};
+        int[] size = screen(context);
+        r = PatchArea.clamp(r, size[0], size[1]);
+        if (wideNow()) r = PatchArea.widened(r, p.getInt("x", Reader.EXTRA_TO), size[0]);
+        return new Rect(r[0], r[1], r[2], r[3]);
+    }
+
+    /** The screen size in pixels, so the patch never leaves it. */
+    private static int[] screen(Context context) {
+        Rect b = context.getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
+        return new int[] {b.width(), b.height()};
     }
 
     /** The box was learned at least once (it is missing on a fresh install). */
@@ -75,13 +82,16 @@ final class Patch {
 
     /** Follows the bubble when it was found somewhere else. */
     void follow(int l, int t, int r, int b) {
-        Rect now = rect(context);
-        Rect next = new Rect(Math.max(0, l - 90), Math.max(0, t - MARGIN), r + RIGHT, b + MARGIN);
-        if (wideNow()) now.right -= Reader.EXTRA_TO;
-        if (Math.abs(now.left - next.left) < 4 && Math.abs(now.top - next.top) < 4
-                && Math.abs(now.right - next.right) < 4 && Math.abs(now.bottom - next.bottom) < 4) return;
-        Hub.prefs(context).edit().putInt("l", next.left).putInt("t", next.top)
-                .putInt("r", next.right).putInt("b", next.bottom).apply();
+        int[] size = screen(context);
+        int[] box = {l, t, r, b};
+        int[] next = PatchArea.of(box, size[0], size[1]);
+        SharedPreferences p = Hub.prefs(context);
+        int[] now = PatchArea.clamp(new int[] {p.getInt("l", 0), p.getInt("t", 450), p.getInt("r", 490), p.getInt("b", 892)},
+                size[0], size[1]);
+        int extra = PatchArea.extra(box);
+        if (PatchArea.near(now, next) && Math.abs(p.getInt("x", Reader.EXTRA_TO) - extra) < 4) return;
+        p.edit().putInt("l", next[0]).putInt("t", next[1]).putInt("r", next[2]).putInt("b", next[3])
+                .putInt("x", extra).apply();
         if (view != null) windows.updateViewLayout(view, params());
     }
 

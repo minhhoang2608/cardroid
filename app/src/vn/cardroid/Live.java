@@ -221,6 +221,14 @@ public final class Live {
         return backdrop(px, w, h, 0, 20) && backdrop(px, w, h, h - 10, h);
     }
 
+    /** The capture region never goes beyond the display, even when the patch was saved by an older version. */
+    private static Rect crop(Rect patch) {
+        if (patch == null) return null;
+        Rect d = wide();
+        int[] c = PatchArea.clamp(new int[] {patch.left, patch.top, patch.right, patch.bottom}, d.width(), d.height());
+        return new Rect(c[0], c[1], c[2], c[3]);
+    }
+
     /** The whole display, from "wm size" (the override wins over the physical size); 1080x2340 when unreadable. */
     private static Rect wide() {
         if (wide == null) {
@@ -399,7 +407,7 @@ public final class Live {
             String state = "none";
             Reader.Result r = null;
             try {
-                look(reader, patch);
+                look(reader, crop(patch));
                 state = lastState;
                 r = last;
                 if (r == null && Recovery.wide(black, locator.active(), frames)) {
