@@ -41,6 +41,12 @@ public final class Live {
     private static volatile boolean recovering;
     private static long nextRecover;
     private static int attempts;
+    /** Power key (#71): presses counted by a reader thread; true while the key device is being read. */
+    private static volatile boolean powerKeys;
+    private static volatile int presses;
+    private static volatile long pressAt;
+    private static volatile long ignoreFrom;
+    private static volatile long ignoreUntil;
     private static final Recovery.Locate locator = new Recovery.Locate();
     private static final Call.Back callBack = new Call.Back();
 
@@ -166,6 +172,107 @@ public final class Live {
                         Thread.sleep(step.sleepMs);
                     } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
+            } catch (InterruptedException e) {
+                log("interrupted");
+            } finally {
+                recovering = false;
+            }
+        }).start();
+    }
+
+    /** Reads KEY_POWER from its input device on a daemon thread. Not found or unreadable: logs once, old path stays. */
+    private static void startPowerKeys() {
+        Thread t = new Thread(() -> {
+            boolean logged = false;
+            long wait = 2_000;
+            while (true) {
+                Process p = null;
+                try {
+                    String dev = PowerKey.device(sh("getevent -lp 2>/dev/null"));
+                    if (dev == null) {
+                        if (!logged) log("power key unavailable: no " + PowerKey.DEVICE_NAME);
+                        logged = true;
+                        powerKeys = false;
+                        return;
+                    }
+                    p = new ProcessBuilder("getevent", "-l", dev).redirectErrorStream(true).start();
+                    log("power key " + dev);
+                    powerKeys = true;
+                    try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                        String line;
+                        while ((line = r.readLine()) != null) {
+                            if (PowerKey.down(line)) {
+                                pressAt = android.os.SystemClock.uptimeMillis();
+                                ignoreFrom = PowerKey.ignoreFrom(pressAt);
+                                ignoreUntil = PowerKey.ignoreUntil(pressAt);
+                                presses++;
+                            }
+                        }
+                    }
+                    wait = 2_000;
+                } catch (Throwable e) {
+                    if (!logged) log("power key unavailable: " + e);
+                    logged = true;
+                } finally {
+                    if (p != null) p.destroy();
+                }
+                // The process ended: the old path takes over until it is read again.
+                powerKeys = false;
+                try {
+                    Thread.sleep(wait);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                wait = Math.min(60_000, wait * 2);
+            }
+        }, "power-keys");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** One power press: wake if Android slept, leave Android Auto's screen, then dark or lit as asked. */
+    private static void powerPressed(PowerKey.Action target, IdleTimer idle) {
+        if (recovering) return;
+        recovering = true;
+        new Thread(() -> {
+            try {
+                Thread.sleep(300);
+                if (inCall()) {
+                    log("in call, not touching the screen");
+                    return;
+                }
+                log("power press -> " + target);
+                boolean asleep = Panel.interactive() == 0;
+                if (asleep) {
+                    for (String step : PowerKey.wakeOrder(target)) {
+                        if (step.equals("off")) {
+                            if (Panel.off()) resend = true;
+                        } else if (step.equals("wake")) {
+                            for (Recovery.Step w : Recovery.wakeSteps()) {
+                                sh(w.command);
+                                if (w.sleepMs > 0) Thread.sleep(w.sleepMs);
+                            }
+                            Panel.slept();
+                        } else {
+                            Panel.on();
+                            idle.start(android.os.SystemClock.uptimeMillis());
+                        }
+                    }
+                } else {
+                    if (PowerKey.carActivity(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'"))) {
+                        log("close android auto screen");
+                        sh("input keyevent KEYCODE_BACK");
+                        Thread.sleep(300);
+                    }
+                    if (target == PowerKey.Action.DARK) {
+                        if (Panel.off()) resend = true;
+                    } else {
+                        Panel.on();
+                        idle.start(android.os.SystemClock.uptimeMillis());
+                    }
+                }
+                // Our own key events happened after the press: they are not touches either.
+                ignoreUntil = PowerKey.ignoreUntil(android.os.SystemClock.uptimeMillis());
             } catch (InterruptedException e) {
                 log("interrupted");
             } finally {
@@ -333,6 +440,8 @@ public final class Live {
             }
         }
         Screen.init();
+        startPowerKeys();
+        int seenPresses = presses;
         Reader reader = new Reader(templates);
         Rect patch = null;
         boolean overlay = false;
@@ -552,7 +661,15 @@ public final class Live {
                 int now2 = Panel.interactive();
                 if (now2 >= 0) interactive = now2 == 1;
             }
-            if (screenoff && !interactive && wasInteractive && !recovering) {
+            if (presses != seenPresses) {
+                seenPresses = presses;
+                if (screenoff && !recovering) {
+                    PowerKey.Action target = PowerKey.action(screenoff, order == null || order.getBoolean("want") || active,
+                            false, trip.mayDark(), Panel.dark());
+                    if (target != PowerKey.Action.NONE) powerPressed(target, idle);
+                }
+            }
+            if (!powerKeys && screenoff && !interactive && wasInteractive && !recovering) {
                 // Power press: Android did not know the panel was dark, so it went to sleep. Wake it again.
                 long gap = now - lastWake;
                 lastWake = now;
@@ -562,7 +679,7 @@ public final class Live {
                 Panel.slept();
                 log("power press, wake in " + (screenoffWakeAt - now) + " ms");
             }
-            if (screenoff && screenoffWakeAt > 0 && !interactive && now >= screenoffWakeAt) {
+            if (!powerKeys && screenoff && screenoffWakeAt > 0 && !interactive && now >= screenoffWakeAt) {
                 screenoffWakeAt = 0;
                 wakeAfterPower(screenoffAfter, idle);
             }
@@ -584,7 +701,7 @@ public final class Live {
                 long touch = Panel.lastUserActivity();
                 // A tap on the dark panel still reaches the focused app (nothing of ours covers it, the phone counts
                 // as interactive), so lighting the panel late means the user sees the result of the tap.
-                if (ScreenOff.panelOn(screenoff, Panel.dark(), touch, Panel.darkAt()) && Panel.on()) {
+                if (ScreenOff.panelOn(screenoff, Panel.dark(), touch, Panel.darkAt(), ignoreFrom, ignoreUntil) && Panel.on()) {
                     log("panel on (touch)");
                     idle.touched(touch);
                 }

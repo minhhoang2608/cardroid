@@ -60,6 +60,11 @@ final class ScreenOff {
         return screenoff && dark && touchAt > darkAt;
     }
 
+    /** As above, but activity inside the power press's window is the key, not a touch (#71). */
+    static boolean panelOn(boolean screenoff, boolean dark, long touchAt, long darkAt, long ignoreFrom, long ignoreUntil) {
+        return screenoff && dark && PowerKey.touchCounts(touchAt, darkAt, ignoreFrom, ignoreUntil);
+    }
+
     /** Pressed while dark: the user wants to see the screen, keep it lit. Pressed while lit: back to dark. */
     static After afterPower(boolean wasDark) {
         return wasDark ? After.LIT : After.DARK;
