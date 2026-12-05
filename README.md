@@ -6,7 +6,7 @@
 
 https://github.com/user-attachments/assets/9e4909bf-6dc1-4fff-a5a2-d9dcd3683064
 
-_Video của bản 1.0.0, dài 4 phút 51 giây, không có tiếng. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục._
+_Video của bản 1.0.0, dài 4 phút 51 giây, không có tiếng. Từ bản 1.2.0 Cardroid tắt hẳn màn hình thay cho màn hình đen trong video. Các bước cài đặt máy vẽ lại theo Galaxy M15 (One UI 8.5), máy khác có thể khác tên mục._
 
 </div>
 
@@ -16,7 +16,7 @@ Hiện cảnh báo giới hạn tốc độ và camera của **Vietmap Live** tr
 
 Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô cảnh báo riêng đè lên ô thời tiết của Android Auto. Không cần root, không sửa Vietmap hay Android Auto.
 
-> **Bản thử nghiệm.** Mới thử trên Galaxy M15 (Android 16) với màn hình giả lập của Android Auto. Ô tự vẽ bản cũ đã chạy trên VinFast VF7, ô 2 hàng 3 cột của bản 1.0.0 chưa thử trên xe. Số có thể sai hoặc trễ. Luôn theo biển báo thật trên đường.
+> **Bản thử nghiệm.** Mới thử trên Galaxy M15 (Android 16) với màn hình giả lập của Android Auto. Chế độ tắt màn hình của bản 1.2.0 chưa thử đủ một chuyến đi trên xe thật. Số có thể sai hoặc trễ. Luôn theo biển báo thật trên đường.
 
 ## Có gì
 
@@ -24,35 +24,38 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 - Biển phụ đang có hiệu lực (như cấm vượt) ở lại tới khi Vietmap bỏ đi.
 - Có hình riêng cho camera đèn đỏ, camera tốc độ và camera AI (dấu AI xanh ở góc). Biển chưa có hình riêng thì dùng đúng hình trong bong bóng.
 - Nối Android Auto thì tự mở Vietmap và chạy. Ngắt hẳn thì tắt Vietmap và tắt màn hình.
-- Mất bong bóng, bộ đọc dừng hay lỡ bấm nút nguồn thì tự khôi phục. Mở biểu tượng Cardroid trên xe để chạy lại ngay.
-- Màn hình điện thoại tối, có khoá chạm (giữ 2 giây để mở).
+- Tắt hẳn màn hình điện thoại khi chạy mà vẫn đọc được bong bóng. Chạm nhanh hai lần, bấm nút nguồn hoặc nhấc máy lên thì sáng lại; 15 giây không chạm thì tối lại. Chạm lúc màn đang tối không đi tới app bên dưới. Có cuộc gọi hay ngắt xe thì màn sáng lại.
+- Muốn màn hình đen như trước thì tắt tuỳ chọn "Tắt hẳn màn hình khi chạy": màn tối nhẹ, có khoá chạm (giữ 2 giây để mở).
+- Không kéo bạn ra khỏi app đang dùng: bong bóng bị che thì ô ghi "Mất tín hiệu". Cardroid chỉ tự mở lại Vietmap khi không thấy bong bóng và bạn không dùng điện thoại (màn đang tối, hoặc để yên ở màn hình chính 15 giây). Mở biểu tượng Cardroid trên xe để chạy lại ngay.
+- Đang có cuộc gọi mà bong bóng bị che thì ô ghi "Mất tín hiệu", không giữ số cũ. Số mét đứng yên khi xe đang chạy thì ô mờ đi và ghi "?".
+- Trang "Chẩn đoán" liệt kê các lần đọc gần nhất để gửi khi báo lỗi.
 - Không vẽ được ô thì dùng một thẻ thông báo làm dự phòng.
 
 ## Cần có
 
 - Android 11 trở lên. Phần chụp và vẽ dùng API ẩn; mới thử trên Android 16, các bản Android 11–15 chưa thử trên máy thật.
 - [Shizuku](https://shizuku.rikka.app/), phải bật lại sau mỗi lần khởi động máy.
-- Vietmap Live, bong bóng dạng 2×2 đặt ở nửa trái phía trên màn hình.
+- Vietmap Live, bong bóng dạng 2×2. Từ Android 12, bong bóng đặt ở đâu và cỡ 100%, 150% hay 200% đều đọc được; Android 11 thì đặt ở nửa trái phía trên màn hình.
 - Android Auto bật chế độ nhà phát triển và "Không rõ nguồn gốc".
 - Điện thoại không đặt mã khoá màn hình, vì bong bóng không hiện trên màn khoá.
 
 ## Cài và dùng
 
 1. Tải APK ở mục [Releases](https://github.com/minhhoang2608/cardroid/releases), cài rồi mở **Cardroid → Thiết lập** và làm theo nút ở cuối màn hình: thông báo, hiện nổi, Shizuku.
-2. Nối Android Auto, mở màn hình chính có bản đồ.
-3. Ô cảnh báo tự hiện. Trang **Thử với số giả** để xem ô khi xe đang đỗ.
+2. Nối Android Auto, mở màn hình chính có bản đồ trên xe. Điện thoại tự mở Vietmap rồi tắt màn hình.
+3. Ô cảnh báo tự hiện. Trang **Thử với số giả** để xem ô khi xe đang đỗ. Số phiên bản đang cài ghi ở cuối trang chính.
 
 ## Cách hoạt động
 
-| Phần                    | Việc                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------- |
-| `ReaderService`, `Live` | Chạy bằng quyền shell qua Shizuku: chụp vùng bong bóng 4 lần mỗi giây, tự khôi phục |
-| `Reader`                | Đọc số bằng cách so với mẫu chữ. Không chắc thì báo "?", không đoán                 |
-| `LiveAlert`, `Board`    | Biến kết quả đọc thành cảnh báo, giữ thứ tự bốn ô                                   |
-| `SlotArt`, `SlotLayer`  | Vẽ ô và đặt lên màn hình ảo "Dashboard" của Android Auto                            |
-| `AlertService`          | Dịch vụ nền và thẻ thông báo dự phòng                                               |
+| Phần                    | Việc                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `ReaderService`, `Live` | Chạy bằng quyền shell qua Shizuku: chụp bong bóng 4 lần mỗi giây, tắt và bật tấm màn, tự khôi phục |
+| `Reader`                | Đọc số bằng cách so với mẫu chữ. Không chắc thì báo "?", không đoán                                |
+| `LiveAlert`, `Board`    | Biến kết quả đọc thành cảnh báo, giữ thứ tự bốn ô                                                  |
+| `SlotArt`, `SlotLayer`  | Vẽ ô và đặt lên màn hình ảo "Dashboard" của Android Auto                                           |
+| `AlertService`          | Dịch vụ nền và thẻ thông báo dự phòng                                                              |
 
-Cardroid chỉ chụp vùng bong bóng và cột biển phụ bên phải nó, hoặc phần trên bên trái khi màn hình đen của app đang mở. Ảnh không được lưu hay gửi đi.
+Từ Android 12, Cardroid chỉ chụp các lớp hình của riêng Vietmap, nên không thấy nội dung app khác. Android 11 chỉ chụp vùng bong bóng và cột biển phụ bên phải nó, hoặc phần trên bên trái khi màn hình đen của app đang mở. Ảnh chỉ nằm trong bộ nhớ, không được lưu hay gửi đi.
 
 ## Cấu trúc
 
@@ -76,6 +79,8 @@ bash tests/run.sh      # unit test và ca chuẩn của bộ đọc, không cầ
 bash app/build.sh      # APK ký bằng khoá debug, nằm ở $BUILD_DIR/cardroid.apk
 ```
 
+Bản phát hành (`bash app/build.sh release`, cần khoá ký của tác giả) chỉ build được khi cây mã sạch, commit đang đứng có tag `v<versionName>` và `versionCode` lớn hơn bản trước, để số phiên bản trong app khớp với bản tải ở Releases. Bản debug ghi thêm "bản thử" và mã commit.
+
 Mặc định các đường dẫn theo máy của tác giả (`E:/AndroidDev`). Mỗi pull request đều được GitHub Actions build và test; APK debug đính kèm ở lần chạy CI.
 
 ## Nhà máy AI
@@ -88,7 +93,8 @@ Dự án được tổ chức như một dây chuyền: người viết yêu c�
 - Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "?".
 - Ô đè lên vị trí thẻ tin nhắn của Android Auto.
 - Chưa thấy Vietmap đưa biển tốc độ tối thiểu vào bong bóng, nên ô chưa hiện được biển này.
-- Chưa thử: ô 2 hàng 3 cột trên xe thật, cuộc gọi đến, khởi động lại máy.
+- Chưa thử trên xe thật: tắt màn suốt một chuyến đi, nút nguồn khi đang nối xe, nhấc máy trên đường xóc. Danh sách việc cần thử ở [issue #12](https://github.com/minhhoang2608/cardroid/issues/12).
+- Điện thoại tắt chuông thì lúc đổ chuông màn có thể chưa sáng; bắt máy thì sáng.
 
 ## Giấy phép
 
