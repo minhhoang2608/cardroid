@@ -75,7 +75,7 @@ public final class SetupActivity extends Activity {
             {"1. Cho phép thông báo và hiện nổi", "Để hiện trong ô, và đọc khi bạn mở app khác"},
             {"2. Bật bong bóng Vietmap", "Chọn mẫu 2×2 trong cài đặt Vietmap"},
             {"3. Bật Shizuku", "Làm lại sau mỗi lần khởi động máy"},
-            {"4. Tìm thấy bong bóng", "Tự tìm, để bong bóng ở nửa trái phía trên"},
+            {"4. Tìm thấy bong bóng", "Tự tìm, bong bóng đặt ở đâu cũng được"},
         };
         for (int i = 0; i < 4; i++) {
             LinearLayout words = Ui.column(this);

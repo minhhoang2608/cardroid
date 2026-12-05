@@ -6,6 +6,15 @@ final class ScreenOffTest {
     }
 
     static void run() {
+        Check.test("noBackdropText", () -> {
+            String[] on = ScreenOff.noBackdrop(true);
+            Check.eq("on title", on[0], "Mất tín hiệu");
+            Check.eq("on body", on[1], "Nhìn biển báo trên đường");
+            Check.ok("no black screen when on", !on[0].contains("đen") && !on[1].contains("đen"));
+            String[] off = ScreenOff.noBackdrop(false);
+            Check.eq("off title", off[0], "Tạm dừng");
+            Check.eq("off body", off[1], "Sắp tự mở lại màn hình đen");
+        });
         Check.test("darkIgnoresUserActivityWhenTouchRead", () -> {
             Check.ok("activity, no tap", !ScreenOff.panelOn(true, true, true, 0, 5_000, 1_000, 0, 0));
             Check.ok("double tap after dark", ScreenOff.panelOn(true, true, true, 3_000, 5_000, 1_000, 0, 0));
