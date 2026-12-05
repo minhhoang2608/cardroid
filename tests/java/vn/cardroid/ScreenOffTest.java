@@ -263,6 +263,30 @@ final class ScreenOffTest {
             Check.eq("several no ids", -1, ScreenOff.powerMode(two, new long[0]));
             Check.eq("single no ids", 0, ScreenOff.powerMode(sample(111, "Off"), new long[0]));
         });
+        Check.test("powerModeVirtualAfterOff", () -> {
+            Check.eq("off", 0, ScreenOff.powerMode(withCar("Off"), new long[] {4627039422300187648L}));
+        });
+        Check.test("powerModeVirtualAfterOn", () -> {
+            Check.eq("on", 1, ScreenOff.powerMode(withCar("On"), new long[] {4627039422300187648L}));
+        });
+        Check.test("powerModeVirtualNoIds", () -> {
+            Check.eq("empty ids", -1, ScreenOff.powerMode(withCar("Off"), new long[0]));
+            Check.eq("null ids", -1, ScreenOff.powerMode(withCar("Off"), null));
+        });
+        Check.test("powerModeVirtualFirst", () -> {
+            String d = withCar("Off");
+            int at = d.indexOf("Virtual Display");
+            String swapped = d.substring(at) + d.substring(0, at);
+            Check.eq("virtual first", 0, ScreenOff.powerMode(swapped, new long[] {4627039422300187648L}));
+        });
+        Check.test("powerModeOtherHeader", () -> {
+            String d = sample(111, "Off") + "Layer stack 0\n  powerMode=On\n";
+            Check.eq("unknown header", 0, ScreenOff.powerMode(d, new long[] {111}));
+        });
+        Check.test("powerModeVirtualIdNotPhys", () -> {
+            String d = "Virtual Display 222\n  name=\"x\"\n  powerMode=On\n";
+            Check.eq("virtual id", -1, ScreenOff.powerMode(d, new long[] {222}));
+        });
         Check.test("powerModeGarbage", () -> {
             long[] ids = {111};
             Check.eq("null", -1, ScreenOff.powerMode(null, ids));
@@ -284,6 +308,12 @@ final class ScreenOffTest {
             // darkBefore is taken at the start of the recovery, so a flag cleared meanwhile does not matter.
             Check.ok("dark again", ScreenOff.afterRecover(true, true, true) == ScreenOff.After.DARK);
         });
+    }
+    private static String withCar(String mode) {
+        return "Display 4627039422300187648 (physical, \"Integrated display\"):\n"
+                + "  port=0\n  connectionType=Internal\n  powerMode=" + mode + "\n"
+                + "Virtual Display 11529215048938027004\n  name=\"ShellDisplay\"\n  powerMode=On\n"
+                + "Virtual Display 11529215048938027005\n  name=\"Dashboard\"\n  powerMode=On\n";
     }
     private static String sample(long id, String mode) {
         return "Display " + id + " (physical, \"Integrated display\"):\n    powerMode=" + mode + "\n    activeConfig=1\n";
