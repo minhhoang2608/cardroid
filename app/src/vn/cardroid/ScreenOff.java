@@ -14,6 +14,12 @@ final class ScreenOff {
         return hasSaved ? saved : DEFAULT;
     }
 
+    /** Title and body of the card when the black screen is missing (#97): no black screen is mentioned with the mode on. */
+    static String[] noBackdrop(boolean screenOff) {
+        if (screenOff) return new String[] {"Mất tín hiệu", "Nhìn biển báo trên đường"};
+        return new String[] {"Tạm dừng", "Sắp tự mở lại màn hình đen"};
+    }
+
     /** The lock row in settings is hidden while the screen is switched off. */
     static boolean lockRowShown(boolean screenoff) {
         return !screenoff;

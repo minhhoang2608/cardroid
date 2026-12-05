@@ -34,7 +34,10 @@ final class LiveAlert {
     void settings(Context context) {
         showBar = Hub.on(context, Hub.CAMERA);
         showOver = Hub.on(context, Hub.OVER);
+        screenOff = Hub.screenOff(context);
     }
+
+    private boolean screenOff = ScreenOff.DEFAULT;
 
     private static final long GRACE_MS = 1_500;
     private long lastOk = Long.MIN_VALUE / 2;
@@ -97,7 +100,10 @@ final class LiveAlert {
             if (now - lastOk < GRACE_MS) return false;
             if ("recovering".equals(state)) return lost("Đang kết nối lại", "Tự mở lại Vietmap");
             if ("held".equals(state)) return lost(Recovery.HELD_TITLE, Recovery.HELD_BODY);
-            if ("nobackdrop".equals(state)) return lost("Tạm dừng", "Sắp tự mở lại màn hình đen");
+            if ("nobackdrop".equals(state)) {
+                String[] t = ScreenOff.noBackdrop(screenOff);
+                return lost(t[0], t[1]);
+            }
             return lost("Mất tín hiệu", "Tự thử lại, hoặc mở Cardroid");
         }
         lastOk = now;

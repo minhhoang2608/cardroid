@@ -122,6 +122,17 @@ public final class MainActivity extends Activity {
         link(page, "Thiết lập", "4 bước", SetupActivity.class);
         link(page, "Thử với số giả", "Mở", TestActivity.class);
         link(page, "Chẩn đoán", "Mở", DiagActivity.class);
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            String version = AppVersion.line(info.versionName, info.getLongVersionCode(), Stamp.RELEASE, Stamp.COMMIT);
+            if (!version.isEmpty()) {
+                TextView v = Ui.text(this, version, 13, Ui.MUTED);
+                v.setGravity(android.view.Gravity.CENTER);
+                Ui.add(page, v, 16);
+            }
+        } catch (Exception e) {
+            // No version line rather than a wrong one.
+        }
 
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
