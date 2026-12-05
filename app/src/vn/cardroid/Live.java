@@ -43,6 +43,7 @@ public final class Live {
     private static volatile boolean pressing;
     private static long nextRecover;
     private static int attempts;
+    private static long lastHeldLog;
     /** Power key (#71): presses counted by a reader thread; true while the key device is being read. */
     private static volatile boolean powerKeys;
     private static long liftSeen = ScreenOff.LIFT_UNSEEN;
@@ -177,12 +178,15 @@ public final class Live {
                 log("recover " + why + " vietmap=" + vietmap + (locate ? " locate" : ""));
                 boolean darkBefore = screenoff && Panel.dark();
                 for (Recovery.Step step : Recovery.steps(screenoff, vietmap, locate)) {
+                    long from = android.os.SystemClock.uptimeMillis();
                     sh(step.command);
+                    userIdle.own(from, android.os.SystemClock.uptimeMillis());
                     if (locate && step.name.equals("black")) {
                         locator.begin(System.currentTimeMillis());
                         Thread.sleep(step.sleepMs);
                     } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
+                userIdle.own(android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis());
                 if (ScreenOff.afterRecover(screenoff, darkBefore, trip.mayDark()) == ScreenOff.After.DARK && Panel.off()) {
                     resend = true;
                     log("panel off (after recovery)");
@@ -463,6 +467,10 @@ public final class Live {
     private static boolean lastEdge;
     private static Reader.Result last;
     private static String lastState;
+    /** The reader found a bubble in this frame, also one that was rejected (#93). */
+    private static boolean lastShown;
+    /** Waits for a quiet user before recovery takes the screen (#93). */
+    private static final Recovery.UserIdle userIdle = new Recovery.UserIdle();
 
     /** Reads one area; sets lastState and, when a bubble was found, last. */
     private static void look(Reader reader, Rect area) throws Exception {
@@ -483,6 +491,7 @@ public final class Live {
         shot.recycle();
         boolean clear = !everywhere && backdrop(px, w, h, 0, h);
         Reader.Result r = clear || everywhere || signEdge(px, w, h) ? reader.read(px, w, h) : null;
+        if (r != null && r.found) lastShown = true;
         if (everywhere && r != null) clear = !r.found || Search.around(px, w, h, r.box, BlackActivity.BACKDROP);
         if (!everywhere && r != null && !clear && r.found) {
             // The left edge of a sign beside the bubble: everything else in the strip must be backdrop.
@@ -542,6 +551,7 @@ public final class Live {
             shot.recycle();
             Search.Judged j = Search.judge(reader, px, w, h, BlackActivity.BACKDROP);
             lastState = j.state;
+            if (j.shown) lastShown = true;
             if (j.result != null) {
                 Reader.Result r = j.result;
                 r.box = new int[] {area.left + r.box[0], area.top + r.box[1], area.left + r.box[2],
@@ -604,6 +614,11 @@ public final class Live {
         long frames = 0;
         long lastSent = 0;
         String lastKey = "";
+        long shownAt = -10_000;
+        long frontAt = 0;
+        String front = null;
+        String homePkg = null;
+        boolean held = false;
         // A new reader has no reason for a dark panel: undo what a dead one left behind.
         if (ScreenOff.lightOnStart(Panel.interactive()) && Panel.on()) log("panel on (reader start)");
         while (true) {
@@ -641,6 +656,10 @@ public final class Live {
                 attempts = 0;
                 badSince = 0;
                 nextRecover = 0;
+                homePkg = null;
+                front = null;
+                held = false;
+                userIdle.restart(android.os.SystemClock.uptimeMillis());
                 callBack.reset();
                 lastKey = "";
                 tracker.reset();
@@ -651,10 +670,13 @@ public final class Live {
                 log("start, car=" + order.getInt("car"));
                 sh("am start-foreground-service -n " + PKG + "/.AlertService -a live");
                 // Vietmap must show its bubble again after our patch exists, so it ends up on top.
-                recover("start", true, true, screenoff, Recovery.locate(screenoff, boxKnown, "ok", Screen.uidMode()));
+                // A reader that restarted mid-drive (the service is already running) goes through the gate instead.
+                if (!order.getBoolean("running"))
+                    recover("start", true, true, screenoff, Recovery.locate(screenoff, boxKnown, "ok", Screen.uidMode()));
             }
             String state = "none";
             Reader.Result r = null;
+            lastShown = false;
             try {
                 if (Screen.uidMode()) {
                     searchUid(reader);
@@ -678,7 +700,9 @@ public final class Live {
             } catch (Exception e) {
                 log("read " + e);
             }
+            if (lastShown || state.equals("ok")) shownAt = android.os.SystemClock.uptimeMillis();
             if (state.equals("ok")) {
+                held = false;
                 badSince = 0;
                 attempts = 0;
             } else if (badSince == 0) {
@@ -686,13 +710,14 @@ public final class Live {
             }
             Bundle order = null;
             boolean asked = false;
-            String key = state + lastEdge + Panel.dark() + (r == null ? "" : r);
+            String key = state + held + lastEdge + Panel.dark() + (r == null ? "" : r);
             DiagLog.Entry entry = tracker.next(now, state, r);
             if (entry != null) pending = entry;
             if (!key.equals(lastKey) || now - lastSent >= 1_000 || pending != null || freshStart || resend) {
                 resend = false;
                 Bundle data = new Bundle();
-                data.putString("state", (recovering || locator.active()) && !state.equals("ok") ? "recovering" : state);
+                data.putString("state", (recovering || locator.active()) && !state.equals("ok") ? "recovering"
+                        : held && !state.equals("ok") ? "held" : state);
                 data.putLong("seen", now);
                 data.putString("layers", Screen.mode());
                 if (r != null) {
@@ -908,7 +933,31 @@ public final class Live {
             // (notification shade, call screen). Without it the full backdrop has to come back.
             long patience = !state.equals("nobackdrop") ? 4_000 : overlay ? 15_000 : 8_000;
             if (PowerKey.recoveryQuiet(android.os.SystemClock.uptimeMillis(), pressAt) && !asked) badSince = now;
-            if (asked || interactive && badSince > 0 && now - badSince > patience && now > nextRecover) {
+            boolean lostLong = interactive && badSince > 0 && now - badSince > patience;
+            held = false;
+            if (!asked && lostLong && !state.equals("ok")) {
+                long up = android.os.SystemClock.uptimeMillis();
+                if (up - frontAt >= 1_000) {
+                    frontAt = up;
+                    if (homePkg == null) homePkg = Front.home(sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"));
+                    String f = Front.top(sh("dumpsys activity activities"));
+                    if (Recovery.ours(f, homePkg) && !Recovery.ours(front, homePkg)) userIdle.restart(up);
+                    front = f;
+                    long touch = Panel.lastUserActivity();
+                    if (touch >= 0) userIdle.touched(touch);
+                }
+                boolean may = Recovery.mayRecover(up - shownAt < 2_000, screenoff, Panel.dark(), interactive, front, homePkg,
+                        userIdle.due(up));
+                if (!may) {
+                    held = true;
+                    if (now - lastHeldLog >= 30_000) {
+                        lastHeldLog = now;
+                        log("recovery held, front=" + front);
+                    }
+                }
+                lostLong = may;
+            }
+            if (asked || lostLong && now > nextRecover) {
                 attempts++;
                 nextRecover = now + Math.min(60_000, 10_000L * attempts);
                 recover(asked ? "asked" : state + " #" + attempts,

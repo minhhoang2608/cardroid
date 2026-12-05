@@ -16,10 +16,17 @@ final class Search {
     static final class Judged {
         final String state;
         final Reader.Result result;
+        /** The reader found a bubble, also when it was rejected (something covers its surroundings). */
+        final boolean shown;
 
         Judged(String state, Reader.Result result) {
+            this(state, result, false);
+        }
+
+        Judged(String state, Reader.Result result, boolean shown) {
             this.state = state;
             this.result = result;
+            this.shown = shown;
         }
     }
 
@@ -45,8 +52,8 @@ final class Search {
         Reader.Result r = reader.read(px, w, h);
         if (r == null) return new Judged(NO_BACKDROP, null);
         if (!r.found) return new Judged(NO_BUBBLE, null);
-        if (!around(px, w, h, r.box, backdrop)) return new Judged(NO_BACKDROP, null);
-        return new Judged(OK, r);
+        if (!around(px, w, h, r.box, backdrop)) return new Judged(NO_BACKDROP, null, true);
+        return new Judged(OK, r, true);
     }
 
     /** Gap between the box and the checked rows: a large bubble's outline reaches further outside its box. Even, so the rows sampled every 2 px stay the same. */

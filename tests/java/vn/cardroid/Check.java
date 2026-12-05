@@ -55,6 +55,7 @@ public final class Check {
             DiagLiveTest.run();
             ScreenOffTest.run();
             RecoveryTest.run();
+            FrontTest.run();
             IdleTimerTest.run();
             PatchAreaTest.run();
             PowerKeyTest.run();

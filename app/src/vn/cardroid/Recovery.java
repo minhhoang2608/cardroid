@@ -108,4 +108,60 @@ final class Recovery {
     static boolean blackChecks(boolean screenoff) {
         return !screenoff;
     }
+
+    /** What the car slot says while recovery is held back for a user who is using the phone (#93). */
+    static final String HELD_TITLE = "Mất tín hiệu";
+    static final String HELD_BODY = "Nhìn biển báo trên đường";
+    static final String OWN = "vn.cardroid";
+
+    /**
+     * Whether a lost bubble may be brought back now. Never while a bubble is shown; always when the panel is dark
+     * with screen-off mode or the phone is not interactive; otherwise only from the home screen or our dim screen,
+     * after the user was idle. An unreadable front app (null) holds recovery back.
+     */
+    static boolean mayRecover(boolean bubbleShown, boolean screenoff, boolean dark, boolean interactive,
+            String front, String home, boolean idle) {
+        if (bubbleShown) return false;
+        if (screenoff && dark) return true;
+        if (!interactive) return true;
+        if (front == null) return false;
+        return ours(front, home) && idle;
+    }
+
+    /** The front app is one recovery may take over: the home screen or our own dim screen. */
+    static boolean ours(String front, String home) {
+        return front != null && (front.equals(OWN) || (home != null && front.equals(home)));
+    }
+
+    /** How long the user must leave the phone alone before recovery may take over the screen (ms). */
+    static final long USER_IDLE_MS = 15_000;
+
+    /** The wait for a quiet user: restarted by a counted touch, by arriving somewhere recovery may run, and by our own actions. */
+    static final class UserIdle {
+        private long since;
+        private long ownFrom = -1;
+        private long ownTo = -1;
+
+        void restart(long now) {
+            since = now;
+        }
+
+        /** Our own action (key, am start) ran between from and to: touches inside it are not the user's. */
+        void own(long from, long to) {
+            ownFrom = from - PowerKey.IGNORE_BEFORE_MS;
+            ownTo = to + PowerKey.IGNORE_MS;
+            since = Math.max(since, to);
+        }
+
+        /** A touch at uptime touchAt (the last user activity). */
+        void touched(long touchAt) {
+            if (touchAt <= since) return;
+            if (touchAt >= ownFrom && touchAt <= ownTo) return;
+            since = touchAt;
+        }
+
+        boolean due(long now) {
+            return now - since >= USER_IDLE_MS;
+        }
+    }
 }
