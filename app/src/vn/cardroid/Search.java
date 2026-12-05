@@ -49,11 +49,17 @@ final class Search {
         return new Judged(OK, r);
     }
 
-    /** Rows just above and below the box, over its width, are backdrop: nothing else covers the bubble. */
+    /** Gap between the box and the checked rows: a large bubble's outline reaches further outside its box. Even, so the rows sampled every 2 px stay the same. */
+    static int gap(int[] box) {
+        return Math.max(4, (box[3] - box[1]) / 64 & ~1);
+    }
+
+    /** Rows just above and below the box (past the gap), over its width, are backdrop: nothing else covers the bubble. */
     static boolean around(int[] px, int w, int h, int[] box, int backdrop) {
         int from = Math.max(0, box[0]);
         int to = Math.min(w, box[2]);
-        for (int[] rows : new int[][] {{box[1] - 12, box[1] - 4}, {box[3] + 4, box[3] + 12}}) {
+        int gap = gap(box);
+        for (int[] rows : new int[][] {{box[1] - gap - 8, box[1] - gap}, {box[3] + gap, box[3] + gap + 8}}) {
             for (int y = Math.max(0, rows[0]); y < Math.min(h, rows[1]); y += 2) {
                 for (int x = from; x < to; x += 5) if (px[y * w + x] != backdrop) return false;
             }

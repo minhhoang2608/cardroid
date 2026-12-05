@@ -41,6 +41,40 @@ final class SearchTest {
                     "[0, 0, 1080, 2340]");
             Check.ok("full", Search.full(Search.region(null, 0, W, H), W, H));
         });
+        Check.test("aroundGapGrowsWithBox", () -> {
+            Check.eq("small", Search.gap(new int[] {0, 0, 300, 200}), 4);
+            Check.eq("100%", Search.gap(new int[] {0, 0, 700, 385}), 6);
+            Check.eq("200%", Search.gap(new int[] {0, 0, 700, 770}), 12);
+            int[][] boxes = {{300, 800, 685, 1185}, {100, 600, 870, 1370}, {372, 1283, 1075, 2053}};
+            for (int[] box : boxes) {
+                int[] px = backdrop();
+                Check.ok("clean", Search.around(px, W, H, box, BACKDROP));
+                for (int d = 1; d <= box[3] - box[1] - 1 && d <= 6; d++) {
+                    for (int x = box[0]; x < box[2]; x++) {
+                        px[(box[1] - d) * W + x] = 0xFFFFFFFF;
+                        px[(box[3] + d - 1) * W + x] = 0xFFFFFFFF;
+                    }
+                }
+                Check.ok("outline outside " + Arrays.toString(box), Search.around(px, W, H, box, BACKDROP));
+            }
+        });
+        Check.test("aroundRejectsForeignPixels", () -> {
+            int[][] boxes = {{300, 800, 685, 1185}, {100, 600, 870, 1370}, {300, 800, 600, 1000}};
+            for (int[] box : boxes) {
+                int gap = Search.gap(box);
+                for (int off : new int[] {gap, gap + 4, gap + 6}) {
+                    int[] px = backdrop();
+                    row(px, box, box[1] - off - 2);
+                    Check.ok("above +" + off, !Search.around(px, W, H, box, BACKDROP));
+                    px = backdrop();
+                    row(px, box, box[3] + off);
+                    Check.ok("below +" + off, !Search.around(px, W, H, box, BACKDROP));
+                }
+                int[] px = backdrop();
+                px[(box[3] + gap) * W + box[0]] = 0xFFFFFFFF;
+                Check.ok("single pixel", !Search.around(px, W, H, box, BACKDROP));
+            }
+        });
         Check.test("meterLine", () -> {
             Search.Meter m = new Search.Meter();
             m.add(false, 2_000_000);
@@ -49,6 +83,12 @@ final class SearchTest {
             Check.eq("line", m.line(), "cpu crop n=2 avg=3000us max=4000us | full n=1 avg=10000us max=10000us");
             Check.eq("empty", new Search.Meter().line(), "cpu crop n=0 avg=0us max=0us | full n=0 avg=0us max=0us");
         });
+    }
+
+    private static void row(int[] px, int[] box, int y) {
+        for (int r = y; r < y + 2; r++) {
+            for (int x = box[0]; x < box[2]; x++) px[r * W + x] = 0xFFFFFFFF;
+        }
     }
 
     private static int[] backdrop() {

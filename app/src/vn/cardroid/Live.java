@@ -445,18 +445,6 @@ public final class Live {
         return wide;
     }
 
-    /** Rows just above and below the box, over its width, are backdrop: nothing else covers the bubble. */
-    private static boolean around(int[] px, int w, int h, int[] box) {
-        int from = Math.max(0, box[0]);
-        int to = Math.min(w, box[2]);
-        for (int[] rows : new int[][] {{box[1] - 12, box[1] - 4}, {box[3] + 4, box[3] + 12}}) {
-            for (int y = Math.max(0, rows[0]); y < Math.min(h, rows[1]); y += 2) {
-                for (int x = from; x < to; x += 5) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
-            }
-        }
-        return true;
-    }
-
     private static boolean column(int[] px, int w, int x, int from, int to) {
         for (int y = from; y < to; y += 3) if (px[y * w + x] != BlackActivity.BACKDROP) return false;
         return true;
@@ -495,7 +483,7 @@ public final class Live {
         shot.recycle();
         boolean clear = !everywhere && backdrop(px, w, h, 0, h);
         Reader.Result r = clear || everywhere || signEdge(px, w, h) ? reader.read(px, w, h) : null;
-        if (everywhere && r != null) clear = !r.found || around(px, w, h, r.box);
+        if (everywhere && r != null) clear = !r.found || Search.around(px, w, h, r.box, BlackActivity.BACKDROP);
         if (!everywhere && r != null && !clear && r.found) {
             // The left edge of a sign beside the bubble: everything else in the strip must be backdrop.
             int from = r.box[1];
