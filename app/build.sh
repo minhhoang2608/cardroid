@@ -43,7 +43,7 @@ fi
 RELEASE=false
 if [[ "${1:-}" == release ]]; then
   RELEASE=true
-  # shellcheck source=release-check.sh
+  # shellcheck source=/dev/null
   source ./release-check.sh
   release_check "$(cd .. && pwd)"
 fi
