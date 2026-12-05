@@ -96,6 +96,7 @@ final class LiveAlert {
             // One bad frame (a toast, an animation) keeps the last values for a moment.
             if (now - lastOk < GRACE_MS) return false;
             if ("recovering".equals(state)) return lost("Đang kết nối lại", "Tự mở lại Vietmap");
+            if ("held".equals(state)) return lost(Recovery.HELD_TITLE, Recovery.HELD_BODY);
             if ("nobackdrop".equals(state)) return lost("Tạm dừng", "Sắp tự mở lại màn hình đen");
             return lost("Mất tín hiệu", "Tự thử lại, hoặc mở Cardroid");
         }

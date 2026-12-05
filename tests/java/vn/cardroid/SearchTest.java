@@ -142,6 +142,18 @@ final class SearchTest {
             int[] blank = backdrop();
             Check.eq("only backdrop", Search.judge(reader, blank, W, H, BACKDROP).state, "nobubble");
         });
+        Check.test("judgeShownWhenRejected", () -> {
+            int[] ref = new int[img.getWidth() * img.getHeight()];
+            img.getRGB(0, 0, img.getWidth(), img.getHeight(), ref, 0, img.getWidth());
+            Reader.Result own = reader.read(ref, img.getWidth(), img.getHeight());
+            int[] px = paste(backdrop(), img, 300, 900);
+            int y = 900 + own.box[1] - 8;
+            for (int x = 300 + own.box[0]; x < 300 + own.box[2]; x += 3) px[y * W + x] = 0xFFFFFFFF;
+            Search.Judged j = Search.judge(reader, px, W, H, BACKDROP);
+            Check.eq("rejected", j.state, "nobackdrop");
+            Check.ok("but shown", j.shown);
+            Check.ok("blank is not shown", !Search.judge(reader, backdrop(), W, H, BACKDROP).shown);
+        });
         Check.test("judgeCoveredBubble", () -> {
             int[] ref = new int[img.getWidth() * img.getHeight()];
             img.getRGB(0, 0, img.getWidth(), img.getHeight(), ref, 0, img.getWidth());

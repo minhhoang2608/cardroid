@@ -14,6 +14,52 @@ final class RecoveryTest {
     }
 
     static void run() {
+        Check.test("gateMatrix", () -> {
+            String[] fronts = {"com.google.android.youtube", "vn.vietmap.live", "home", "vn.cardroid", null};
+            for (String f : fronts) {
+                for (boolean screenoff : new boolean[] {true, false}) {
+                    for (boolean dark : new boolean[] {true, false}) {
+                        for (boolean interactive : new boolean[] {true, false}) {
+                            for (boolean idle : new boolean[] {true, false}) {
+                                boolean want = (screenoff && dark) || !interactive
+                                        || (idle && ("home".equals(f) || "vn.cardroid".equals(f)));
+                                Check.eq("gate " + f + screenoff + dark + interactive + idle,
+                                        Recovery.mayRecover(false, screenoff, dark, interactive, f, "home", idle), want);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        Check.test("bubbleShownNeverRecovers", () -> {
+            for (String f : new String[] {"home", "vn.cardroid", null})
+                for (boolean b : new boolean[] {true, false})
+                    Check.ok("shown", !Recovery.mayRecover(true, b, b, !b, f, "home", true));
+        });
+        Check.test("unreadableFrontHolds", () -> {
+            Check.ok("null front", !Recovery.mayRecover(false, false, false, true, null, "home", true));
+            Check.ok("unknown home", !Recovery.mayRecover(false, false, false, true, "home", null, true));
+        });
+        Check.test("userIdle", () -> {
+            Recovery.UserIdle u = new Recovery.UserIdle();
+            u.restart(0);
+            Check.ok("not due at 14 s", !u.due(14_999));
+            Check.ok("due at 15 s", u.due(15_000));
+            u.touched(10_000);
+            Check.ok("touch moves due", !u.due(24_999) && u.due(25_000));
+            u.own(30_000, 31_000);
+            u.touched(31_500);
+            Check.ok("own window ignored", u.due(46_000));
+            u.touched(40_000);
+            Check.ok("later touch counts", !u.due(54_999) && u.due(55_000));
+            u.restart(60_000);
+            Check.ok("arriving restarts", !u.due(74_999));
+        });
+        Check.test("heldText", () -> {
+            Check.eq("title", Recovery.HELD_TITLE, "Mất tín hiệu");
+            Check.eq("body", Recovery.HELD_BODY, "Nhìn biển báo trên đường");
+            Check.ok("no reopen promise", !Recovery.HELD_BODY.contains("mở lại"));
+        });
         Check.test("locateNeverInUidMode", () -> {
             for (boolean boxKnown : new boolean[] {true, false}) {
                 for (String state : new String[] {"ok", "nobubble", "nobackdrop", "none"}) {
