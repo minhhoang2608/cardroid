@@ -60,6 +60,7 @@ final class ScreenOff {
     /**
      * Power mode of the physical displays in "dumpsys SurfaceFlinger --displays": 1 if any of the given ids is On,
      * 0 if all are Off, -1 for anything else (never guess). With no ids, a single powerMode= is used.
+     * Only lines in a physical display's own section count: any other section (Virtual Display ...) belongs to no id (#90).
      */
     static int powerMode(String dumpsys, long[] ids) {
         if (dumpsys == null || dumpsys.isEmpty()) return -1;
@@ -68,6 +69,9 @@ final class ScreenOff {
         long current = -1;
         for (String raw : dumpsys.split("\n")) {
             String line = raw.trim();
+            boolean header = !line.isEmpty() && ((!Character.isWhitespace(raw.charAt(0)) && line.indexOf('=') < 0)
+                    || line.startsWith("Virtual Display "));
+            if (header && !line.startsWith("Display ")) current = -1;
             if (line.startsWith("Display ")) {
                 int i = 8;
                 while (i < line.length() && Character.isDigit(line.charAt(i))) i++;
