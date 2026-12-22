@@ -710,6 +710,7 @@ public final class Live {
             }
             Bundle order = null;
             boolean asked = false;
+            if (r != null) reader.dropQuestions(r);
             String key = state + held + lastEdge + Panel.dark() + (r == null ? "" : r);
             DiagLog.Entry entry = tracker.next(now, state, r);
             if (entry != null) pending = entry;

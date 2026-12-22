@@ -122,6 +122,11 @@ final class Cells {
         board.update(signs, now, speed);
     }
 
+    /** A limit read as a picture is an unreadable one, so it is held for a moment like any other bad frame. */
+    static String limit(String raw) {
+        return "-".equals(raw) || number(raw) >= 0 ? raw : "?";
+    }
+
     static int number(String s) {
         if (s == null || s.isEmpty() || s.length() > 3) return -1;
         for (int i = 0; i < s.length(); i++) if (s.charAt(i) < '0' || s.charAt(i) > '9') return -1;

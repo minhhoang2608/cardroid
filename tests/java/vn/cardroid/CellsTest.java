@@ -42,6 +42,13 @@ final class CellsTest {
     }
 
     static void run() {
+        Check.test("cells: a limit misread as a picture is held", () -> {
+            Cells.Field f = new Cells.Field();
+            Check.eq("read", f.set(Cells.limit("100"), 0), "100");
+            Check.eq("one bad frame", f.set(Cells.limit("x3"), 1_000), "100");
+            Check.eq("bad for too long", f.set(Cells.limit("x3"), 2_500), "?");
+            Check.eq("none", f.set(Cells.limit("-"), 2_600), "-");
+        });
         for (String speed : new String[] {"10", "14", "15", "40"}) {
             int lim = limit(speed);
             Check.test("cells: stale after " + lim + " seconds at " + speed, () -> {
