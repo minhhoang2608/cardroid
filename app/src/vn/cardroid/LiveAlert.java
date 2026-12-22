@@ -108,7 +108,7 @@ final class LiveAlert {
         }
         lastOk = now;
         lost = false;
-        String l = limitField.set(data.getString("limit"), now);
+        String l = limitField.set(Cells.limit(data.getString("limit")), now);
         limit = Cells.number(l) >= 0 ? l : "?";
         int speed = Cells.number(data.getString("speed"));
         // Vietmap turns the bubble red over the limit. Two readings in a row, so one frame cannot raise it.

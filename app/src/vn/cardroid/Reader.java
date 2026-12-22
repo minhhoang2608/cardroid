@@ -1,7 +1,9 @@
 package vn.cardroid;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Reads the 2x2 Vietmap bubble from ARGB pixels. Plain Java so the same code runs on the phone and on
@@ -54,6 +56,13 @@ final class Reader {
     static final int IW = 16;
     private final List<String> iconNames = new ArrayList<>();
     private final List<float[]> iconPixels = new ArrayList<>();
+    /** Vietmap's stand-in picture (a red ring with "?") for a restriction it has no picture for. */
+    private static final String QUESTION = "#question";
+    /** The nearest real sign is 0.10 away from it, the picture itself below 0.01. */
+    private static final double QUESTION_DIFF = 0.05;
+    private float[] question;
+    /** The x + n names that turned out to be that stand-in. */
+    private final Set<String> questions = new HashSet<>();
     private final List<Template> templates;
     private int[] px;
     private int w;
@@ -71,6 +80,10 @@ final class Reader {
             String[] p = s.trim().split(" ");
             float[] v = new float[IW * IW];
             for (int i = 0; i < v.length; i++) v[i] = Integer.parseInt(p[1].substring(i * 2, i * 2 + 2), 16) / 255f;
+            if (QUESTION.equals(p[0])) {
+                question = v;
+                continue;
+            }
             iconNames.add(p[0].substring(1));
             iconPixels.add(v);
         }
@@ -291,7 +304,10 @@ final class Reader {
         for (int k = 0; k < seen.size(); k++) {
             for (float[] t : tries) if (diff(t, seen.get(k)) < 0.035) return "x" + k;
         }
-        if (seen.size() >= 60) seen.clear();
+        if (seen.size() >= 60) {
+            seen.clear();
+            questions.clear();
+        }
         seen.add(tries.get(4));
         return "x" + (seen.size() - 1);
     }
@@ -374,6 +390,7 @@ final class Reader {
     private String icon(double cx, double cy, double radius) {
         String best = "";
         double bestDiff = 9;
+        double asked = 9;
         double[] diffs = new double[iconNames.size()];
         java.util.Arrays.fill(diffs, 9);
         // The middle of a cell is only known to a pixel or two.
@@ -381,6 +398,7 @@ final class Reader {
             for (int dx = -2; dx <= 2; dx++) {
                 float[] g = patch(cx + dx, cy + dy, radius * 28 / 42);
                 for (int k = 0; k < diffs.length; k++) diffs[k] = Math.min(diffs[k], diff(g, iconPixels.get(k)));
+                if (question != null) asked = Math.min(asked, diff(g, question));
             }
         }
         double second = 9;
@@ -394,7 +412,29 @@ final class Reader {
             }
         }
         // The plain, red-light and speed cameras differ by 0.08 only, so a match has to be a close one.
-        return bestDiff < 0.06 && second - bestDiff > 0.015 ? best : unknown(cx, cy, radius * 28 / 42);
+        if (bestDiff < 0.06 && second - bestDiff > 0.015) return best;
+        String name = unknown(cx, cy, radius * 28 / 42);
+        if (asked < QUESTION_DIFF) questions.add(name);
+        return name;
+    }
+
+    /** Takes Vietmap's "?" stand-in out of a reading: it tells the driver nothing. Other unknown pictures stay. */
+    void dropQuestions(Result r) {
+        if (questions.contains(r.sign)) {
+            r.sign = "-";
+            r.signDistance = "--";
+            r.signPic = null;
+        }
+        if (questions.contains(r.camera)) {
+            r.camera = "-";
+            r.cameraDistance = "--";
+            r.cameraPic = null;
+        }
+        for (int i = r.extraKinds.size() - 1; i >= 0; i--) {
+            if (!questions.contains(r.extraKinds.get(i))) continue;
+            r.extraKinds.remove(i);
+            r.extras.remove(i);
+        }
     }
 
     private float[] patch(double cx, double cy, double half) {
