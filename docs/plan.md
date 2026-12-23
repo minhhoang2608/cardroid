@@ -44,11 +44,6 @@ Cách làm: Cardroid đọc bong bóng 2×2 của Vietmap trên điện thoại 
 - Nối Android Auto mà Shizuku chưa chạy: thẻ trên xe "Chưa bật Shizuku" / "Mở Shizuku trên điện thoại và bấm Bắt đầu" (thẻ dự phòng, không vẽ được ô); điện thoại hiện thông báo "Cardroid cần Shizuku" / "Chạm để mở Shizuku và bấm Bắt đầu", chạm vào mở Shizuku. Trang chính cũng ghi "Chưa bật Shizuku".
 - Bật Shizuku thì bộ đọc tự chạy, ô có số lại sau vài giây, các thông báo tự tắt. Không bao giờ hiện số khi Shizuku chưa chạy.
 
-### Số mét đứng yên (1.1.0)
-
-- Xe chạy từ 15 km/h mà số mét của một ô không đổi quá 5 giây, hoặc trên 5 đến dưới 15 km/h mà không đổi quá 10 giây: ô đó mờ 50%, số mét thay bằng "?" xám. Số đổi thì ô trở lại ngay.
-- Từ 5 km/h trở xuống hoặc không đọc được tốc độ thì không đánh dấu. Biển phụ đang có hiệu lực (không có số mét) không bao giờ bị làm mờ.
-
 ### Chẩn đoán (1.1.0)
 
 - Trang "Chẩn đoán" (mở từ trang chính): 50 lần đọc gần nhất, mới nhất ở trên, mỗi dòng có giờ, kết quả và lý do khi đọc ra "?". Chưa có gì thì ghi "Chưa có lần đọc nào." Chỉ lưu trong bộ nhớ, không lưu ảnh.
