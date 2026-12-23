@@ -2,13 +2,11 @@ package vn.cardroid;
 
 import android.graphics.Bitmap;
 import android.graphics.Rect;
-import android.net.LocalServerSocket;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -609,15 +607,7 @@ public final class Live {
     }
 
     static void run(String[] templates) throws Exception {
-        // Only one reader at a time, whether started by Shizuku or by adb.
-        LocalServerSocket only = null;
-        while (only == null) {
-            try {
-                only = new LocalServerSocket("cardroid_reader");
-            } catch (IOException e) {
-                Thread.sleep(5_000);
-            }
-        }
+        ReaderLock.take();
         Screen.init();
         startPowerKeys();
         startTouches();

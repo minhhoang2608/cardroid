@@ -6,6 +6,12 @@ final class ReaderVersionTest {
     }
 
     static void run() {
+        Check.test("whoMayReplaceAReader", () -> {
+            Check.ok("shell by shell", ReaderVersion.mayReplace(2000, 2000));
+            Check.ok("shell by root", ReaderVersion.mayReplace(0, 2000));
+            Check.ok("not by an app", !ReaderVersion.mayReplace(10_307, 2000));
+            Check.ok("root not by shell", !ReaderVersion.mayReplace(2000, 0));
+        });
         Check.test("newInstallChangesVersion", () -> {
             long base = 1_764_000_000_000L;
             java.util.HashSet<Integer> seen = new java.util.HashSet<>();
