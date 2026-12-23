@@ -118,7 +118,7 @@ final class LiveAlert {
         for (int i = 0; i < extras.length; i++) extras[i] = data.getIntArray("extra" + i);
         cells.read(board, data.getString("sign"), data.getString("signDistance"), data.getIntArray("signPic"),
                 data.getString("camera"), data.getString("cameraDistance"), data.getIntArray("cameraPic"),
-                kinds, extras, speed, now);
+                kinds, extras, now);
         String a = cells.a;
         String b = cells.b;
         Cells.Slot first = cells.first;

@@ -49,7 +49,7 @@ final class RedBorderTest {
             Check.eq("sign", r.sign, "-");
             Check.eq("camera", r.camera, "-");
             Board board = new Board();
-            new Cells().read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null, 77, 0);
+            new Cells().read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null, 0);
             Check.eq("empty board", board.shown().size(), 0);
         });
         Check.test("red border: warnings stay", () -> {
