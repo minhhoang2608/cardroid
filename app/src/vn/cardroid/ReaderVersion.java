@@ -5,6 +5,11 @@ final class ReaderVersion {
     private ReaderVersion() {
     }
 
+    /** Whether a process may ask this reader to leave: a reader has the same user, or root when Shizuku runs as root. */
+    static boolean mayReplace(int peerUid, int ownUid) {
+        return peerUid == ownUid || peerUid == 0;
+    }
+
     /**
      * Shizuku replaces a running daemon only when this number changes, so it mixes the version code with
      * the install time. Same inputs give the same result; the result is always in 1..Integer.MAX_VALUE.
