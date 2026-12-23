@@ -44,7 +44,7 @@ final class LiveAlert {
     private String shown = "";
     private final Cells.Field limitField = new Cells.Field();
     private final Cells cells = new Cells();
-    private int overCount;
+    private final OverLimit overLimit = new OverLimit();
     private final Call.Gate gate = new Call.Gate();
     private int call = Call.IDLE;
 
@@ -74,7 +74,7 @@ final class LiveAlert {
 
     void reset() {
         shown = "";
-        overCount = 0;
+        overLimit.reset();
         limit = "?";
         over = false;
         limitField.clear();
@@ -111,9 +111,8 @@ final class LiveAlert {
         String l = limitField.set(Cells.limit(data.getString("limit")), now);
         limit = Cells.number(l) >= 0 ? l : "?";
         int speed = Cells.number(data.getString("speed"));
-        // Vietmap turns the bubble red over the limit. Two readings in a row, so one frame cannot raise it.
-        overCount = data.getBoolean("red") ? Math.min(2, overCount + 1) : 0;
-        over = showOver && overCount >= 2;
+        boolean isOver = overLimit.update(data.getBoolean("red"), speed, now);
+        over = showOver && isOver;
         String[] kinds = data.getStringArray("extraKinds");
         int[][] extras = new int[kinds == null ? 0 : kinds.length][];
         for (int i = 0; i < extras.length; i++) extras[i] = data.getIntArray("extra" + i);
@@ -222,7 +221,7 @@ final class LiveAlert {
         body = b;
         limit = "?";
         over = false;
-        overCount = 0;
+        overLimit.reset();
         mainKind = "";
         nextKind = "";
         mainMetres = -1;
