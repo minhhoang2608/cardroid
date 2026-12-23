@@ -26,9 +26,6 @@ final class Board {
     /** Faster than this the car counts as driving. */
     static final int MOVING_KMH = 5;
 
-    /** A doubtful cell is drawn at half strength (of 255). */
-    static final int STALE_ALPHA = 128;
-
     static final class Sign {
         final String kind;
         int[] pic;
@@ -37,23 +34,16 @@ final class Board {
         /** -1 when unknown. */
         int metres;
         boolean inForce;
-        /** The distance has not changed for too long while driving: draw it as doubtful. */
+        /**
+         * The distance did not change for too long while driving: Vietmap left an old warning behind. It is not shown
+         * until its distance changes again.
+         */
         boolean stale;
         private boolean moving;
         private long changedAt;
         private boolean matched;
         private long seenAt;
         private int seen;
-
-        /** How strong the cell is drawn: 255, or half when the distance is doubtful. */
-        int alpha() {
-            return stale ? STALE_ALPHA : 255;
-        }
-
-        /** The text under the picture: a question mark when the distance is doubtful. */
-        String label() {
-            return stale ? "?" : at;
-        }
 
         Sign(String kind, int[] pic, String at, int metres, boolean inForce) {
             this.kind = kind;
@@ -70,12 +60,13 @@ final class Board {
         signs.clear();
     }
 
-    /** What to draw: at most four signs. */
+    /** What to draw: at most four signs, without the stale ones. */
     List<Sign> shown() {
         List<Sign> out = new ArrayList<>();
         for (Sign s : signs) {
             // A picture beside the bubble must be there in two readings before it is believed.
             if (s.inForce && s.seen < 2) continue;
+            if (s.stale) continue;
             if (out.size() < CELLS) out.add(s);
         }
         return out;
@@ -83,7 +74,7 @@ final class Board {
 
     String key() {
         StringBuilder b = new StringBuilder();
-        for (Sign s : shown()) b.append(s.kind).append('@').append(s.at).append(s.stale ? "~" : "").append(s.pic == null ? ';' : '!');
+        for (Sign s : shown()) b.append(s.kind).append('@').append(s.at).append(s.pic == null ? ';' : '!');
         return b.toString();
     }
 
@@ -153,7 +144,8 @@ final class Board {
         for (Sign s : signs) {
             // The seconds count only while the car drives.
             if (!driving) s.changedAt = time;
-            s.stale = !s.inForce && !s.moving && s.metres >= 0 && driving && time - s.changedAt > staleAfter(speed);
+            if (s.inForce || s.moving) s.stale = false;
+            else if (s.metres >= 0 && driving && time - s.changedAt > staleAfter(speed)) s.stale = true;
         }
         for (Sign n : fresh) {
             n.changedAt = time;
@@ -168,7 +160,10 @@ final class Board {
         s.matched = true;
         s.seen++;
         s.seenAt = time;
-        if (n.metres != s.metres) s.changedAt = time;
+        if (n.metres != s.metres) {
+            s.changedAt = time;
+            if (n.metres >= 0) s.stale = false;
+        }
         s.at = n.at;
         s.metres = n.metres;
         if (n.pic != null) s.pic = n.pic;
