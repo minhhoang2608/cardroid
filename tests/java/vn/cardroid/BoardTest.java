@@ -25,12 +25,6 @@ final class BoardTest {
         return board.key();
     }
 
-    private static String step(long dt, int speed, Board.Sign... signs) {
-        now += dt;
-        board.update(Arrays.asList(signs), now, speed);
-        return board.key();
-    }
-
     private static void fresh() {
         board = new Board();
         now = 0;
@@ -82,85 +76,19 @@ final class BoardTest {
                     step(1000, ahead("camera", 900), ahead("60", 440)).startsWith("camera@260 m;60@440 m;"));
         });
 
-        Check.test("board: stale distance", () -> {
+        Check.test("board: a warning stays while its distance does not change", () -> {
             fresh();
-            step(1000, 40, ahead("camera", 300), inForce("a"));
-            step(1000, 40, ahead("camera", 300), inForce("a"));
-            Check.eq("5 s unchanged is not stale yet", step(4000, 40, ahead("camera", 300), inForce("a")), "camera@300 m;a@;");
-            Check.eq("one ms later it is stale", step(1, 40, ahead("camera", 300), inForce("a")), "a@;");
-            Check.eq("a new number recovers at once", step(1000, 40, ahead("camera", 250), inForce("a")), "camera@250 m;a@;");
-            for (int i = 0; i < 60; i++) step(1000, 40, ahead("camera", 250), inForce("a"));
-            Check.eq("in force stays, the frozen camera does not", board.key(), "a@;");
+            for (int i = 0; i < 120; i++) step(1000, ahead("redlight", 12), ahead("80", 500), inForce("a"));
+            Check.eq("two minutes at a red light", board.key(), "redlight@12 m;80@500 m;a@;");
+            Check.eq("driving on", step(1000, ahead("redlight", 8), ahead("80", 496), inForce("a")),
+                    "redlight@8 m;80@496 m;a@;");
         });
 
-        Check.test("board: stale distance while crawling takes 10 s", () -> {
+        Check.test("board: a warning with a still distance leaves when Vietmap drops it", () -> {
             fresh();
-            step(1000, 10, ahead("camera", 300));
-            Check.eq("9 s is fine", step(9000, 10, ahead("camera", 300)), "camera@300 m;");
-            Check.eq("10 s is fine", step(1000, 10, ahead("camera", 300)), "camera@300 m;");
-            Check.eq("then stale", step(1000, 10, ahead("camera", 300)), "");
-        });
-
-        Check.test("board: stale distance counts only while driving", () -> {
-            for (int speed : new int[] {0, 5, -1}) {
-                fresh();
-                for (int i = 0; i < 30; i++) step(1000, speed, ahead("camera", 300));
-                Check.eq("never stale at speed " + speed, board.key(), "camera@300 m;");
-            }
-            fresh();
-            for (int i = 0; i < 30; i++) step(1000, 0, ahead("camera", 300));
-            Check.eq("starts moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
-            step(3000, 40, ahead("camera", 300));
-            Check.eq("5 s of moving", step(1000, 40, ahead("camera", 300)), "camera@300 m;");
-            Check.eq("then stale", step(1000, 40, ahead("camera", 300)), "");
-        });
-
-        Check.test("board: stale and jumps, reaching", () -> {
-            fresh();
-            step(1000, 40, ahead("camera", 300));
-            step(4000, 40, ahead("camera", 300));
-            Check.eq("stale before", step(2000, 40, ahead("camera", 300)), "");
-            Check.eq("a jump back is a changed number: not stale", step(1000, 40, ahead("camera", 320)), "camera@320 m;");
-            Check.eq("a jump of more than 150 m is a new sign, not stale",
-                    step(1000, 40, ahead("camera", 900)), "camera@320 m;camera@900 m;");
-            fresh();
-            step(1000, 40, ahead("nopass", 100));
-            step(1000, 40, ahead("nopass", 100));
-            step(1000, 40, ahead("nopass", 80));
-            Check.eq("reached: moving to in force is not stale", step(1000, 40), "nopass@;");
-        });
-
-        Check.test("board: a frozen sign leaves the slot, the others move up", () -> {
-            fresh();
-            for (int i = 0; i < 14; i++) step(1000, 50, ahead("camera", 300), ahead("80", 500 - 20 * i));
-            Check.eq("only the live one", board.key(), "80@240 m;");
-            Check.eq("back in its old place", step(1000, 50, ahead("camera", 280), ahead("80", 220)), "camera@280 m;80@220 m;");
-        });
-
-        Check.test("board: nothing left when the only sign is frozen", () -> {
-            fresh();
-            for (int i = 0; i < 14; i++) step(1000, 50, ahead("redlight", 283));
-            Check.eq("empty", board.shown().size(), 0);
-        });
-
-        Check.test("board: a frozen sign stays away until its distance changes", () -> {
-            fresh();
-            for (int i = 0; i < 14; i++) step(1000, 50, ahead("camera", 300));
-            for (int speed : new int[] {0, 0, -1, 4, 50, 50})
-                Check.eq("not back at speed " + speed, step(1000, speed, ahead("camera", 300)), "");
-            Check.eq("back with a new number", step(1000, 50, ahead("camera", 290)), "camera@290 m;");
-        });
-
-        Check.test("board: a sign seen while standing still stays", () -> {
-            fresh();
-            for (int i = 0; i < 60; i++) step(1000, 0, ahead("redlight", 12));
-            Check.eq("still there", board.key(), "redlight@12 m;");
-        });
-
-        Check.test("board: signs in force always stay", () -> {
-            fresh();
-            for (int i = 0; i < 30; i++) step(1000, 50, inForce("a"));
-            Check.eq("shown", board.key(), "a@;");
+            for (int i = 0; i < 30; i++) step(1000, ahead("camera", 300));
+            step(1000);
+            Check.eq("gone", step(1000), "");
         });
     }
 }

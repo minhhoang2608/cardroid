@@ -17,14 +17,6 @@ final class Board {
     /** Vietmap needs a moment to move a sign from the warnings to the signs in force. */
     private static final long MOVE_MS = 3_000;
     private static final long BLINK_MS = 1_500;
-    /** A distance that has not changed for this long at normal speed is probably frozen. */
-    static final long STALE_MS = 5_000;
-    /** The same, while crawling (above MOVING_KMH, below FAST_KMH). */
-    static final long SLOW_STALE_MS = 10_000;
-    /** At this speed and above the short limit applies. */
-    static final int FAST_KMH = 15;
-    /** Faster than this the car counts as driving. */
-    static final int MOVING_KMH = 5;
 
     static final class Sign {
         final String kind;
@@ -34,13 +26,7 @@ final class Board {
         /** -1 when unknown. */
         int metres;
         boolean inForce;
-        /**
-         * The distance did not change for too long while driving: Vietmap left an old warning behind. It is not shown
-         * until its distance changes again.
-         */
-        boolean stale;
         private boolean moving;
-        private long changedAt;
         private boolean matched;
         private long seenAt;
         private int seen;
@@ -60,13 +46,12 @@ final class Board {
         signs.clear();
     }
 
-    /** What to draw: at most four signs, without the stale ones. */
+    /** What to draw: at most four signs. */
     List<Sign> shown() {
         List<Sign> out = new ArrayList<>();
         for (Sign s : signs) {
             // A picture beside the bubble must be there in two readings before it is believed.
             if (s.inForce && s.seen < 2) continue;
-            if (s.stale) continue;
             if (out.size() < CELLS) out.add(s);
         }
         return out;
@@ -78,20 +63,11 @@ final class Board {
         return b.toString();
     }
 
+    /**
+     * One reading: the warnings ahead, nearest first, then the signs in force. A warning stays as long as Vietmap
+     * shows it, also when its distance does not change: the car may be waiting in front of it.
+     */
     void update(List<Sign> now, long time) {
-        update(now, time, -1);
-    }
-
-    /** How long a distance may stay unchanged at this speed before it is stale; -1 = never. */
-    static long staleAfter(int speed) {
-        if (speed >= FAST_KMH) return STALE_MS;
-        if (speed > MOVING_KMH) return SLOW_STALE_MS;
-        return -1;
-    }
-
-    /** One reading: the warnings ahead, nearest first, then the signs in force. speed is -1 when unreadable. */
-    void update(List<Sign> now, long time, int speed) {
-        boolean driving = speed > MOVING_KMH;
         for (Sign s : signs) s.matched = false;
         List<Sign> fresh = new ArrayList<>();
         for (Sign n : now) {
@@ -141,14 +117,7 @@ final class Board {
             boolean passed = !s.inForce && !s.moving && s.metres >= 0 && s.metres <= NEAR;
             if (passed || gone > (s.moving ? MOVE_MS : BLINK_MS)) signs.remove(i);
         }
-        for (Sign s : signs) {
-            // The seconds count only while the car drives.
-            if (!driving) s.changedAt = time;
-            if (s.inForce || s.moving) s.stale = false;
-            else if (s.metres >= 0 && driving && time - s.changedAt > staleAfter(speed)) s.stale = true;
-        }
         for (Sign n : fresh) {
-            n.changedAt = time;
             n.seenAt = time;
             n.seen = 1;
             n.matched = true;
@@ -160,10 +129,6 @@ final class Board {
         s.matched = true;
         s.seen++;
         s.seenAt = time;
-        if (n.metres != s.metres) {
-            s.changedAt = time;
-            if (n.metres >= 0) s.stale = false;
-        }
         s.at = n.at;
         s.metres = n.metres;
         if (n.pic != null) s.pic = n.pic;

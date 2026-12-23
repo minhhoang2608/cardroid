@@ -10,7 +10,6 @@ import java.util.List;
 final class Cells {
     /** A single unreadable frame keeps the previous value this long before it becomes unknown. */
     private static final long HOLD_MS = 2_000;
-    private static final long FROZEN_MS = 5_000;
 
     /** The two lower cells hold the next two warnings of any kind, nearest first. */
     final Slot first = new Slot();
@@ -44,27 +43,16 @@ final class Cells {
         final Field kind = new Field();
         final Field distance = new Field();
         int[] pic;
-        private String lastDistance = "";
-        private long changedAt;
-        /** The 1.0.1 rule, for the phone card only: the number has not moved for a while. */
-        private boolean frozen;
         String at = "";
 
-        /** Text such as "camera 120 m", or "" when there is nothing (or the bubble left an old value). */
-        String read(String k, String d, int[] picture, int speed, long now) {
+        /** Text such as "camera 120 m", or "" when there is nothing. */
+        String read(String k, String d, int[] picture, long now) {
             kind.set(k, now);
             if (picture != null) pic = picture;
             else if (Kinds.drawn(kind.value)) pic = null;
             distance.set(d, now);
-            if (!distance.value.equals(lastDistance) || speed < 15) {
-                lastDistance = distance.value;
-                changedAt = now;
-            }
-            // Vietmap was seen leaving the distance frozen after a warning was passed.
             if ("-".equals(kind.value)) return "";
-            // Never claim the road is clear: keep the warning, without a number that may be wrong.
-            frozen = now - changedAt > FROZEN_MS;
-            at = frozen ? "chưa rõ" : Cells.distance(distance.value);
+            at = Cells.distance(distance.value);
             if (number(kind.value) >= 0) return RING + " " + kind.value + ": " + at;
             if ("camera".equals(kind.value)) return CAM + " " + at;
             if ("ai".equals(kind.value)) return CAM + " AI " + at;
@@ -72,19 +60,16 @@ final class Cells {
             return WARN + " " + at;
         }
 
-        /**
-         * What the board gets: always the distance as Vietmap shows it. Whether it is doubtful is the board's
-         * rule (Board.staleAfter), which leaves such a sign out of the slot.
-         */
+        /** What the board gets: the distance as Vietmap shows it. */
         Board.Sign sign() {
             int[] p = Kinds.drawn(kind.value) ? null : pic;
             String shown = Cells.distance(distance.value);
             return new Board.Sign(kind.value, p, shown, Cells.metres(shown), false);
         }
 
-        /** Metres for the card bar; -1 while the number is frozen or unknown. */
+        /** Metres for the card bar; -1 while the number is unknown. */
         int metres() {
-            return frozen ? -1 : Cells.metres(Cells.distance(distance.value));
+            return Cells.metres(Cells.distance(distance.value));
         }
 
         boolean camera() {
@@ -106,12 +91,12 @@ final class Cells {
 
     /**
      * One reading: updates the two slots (card text in a and b) and the board.
-     * extraKinds/extras are the signs in force beside the bubble (may be null); speed is -1 when unreadable.
+     * extraKinds/extras are the signs in force beside the bubble (may be null).
      */
     void read(Board board, String sign, String signDistance, int[] signPic, String camera, String cameraDistance,
-            int[] cameraPic, String[] extraKinds, int[][] extras, int speed, long now) {
-        a = first.read(sign, signDistance, signPic, speed, now);
-        b = second.read(camera, cameraDistance, cameraPic, speed, now);
+            int[] cameraPic, String[] extraKinds, int[][] extras, long now) {
+        a = first.read(sign, signDistance, signPic, now);
+        b = second.read(camera, cameraDistance, cameraPic, now);
         List<Board.Sign> signs = new ArrayList<>();
         if (!a.isEmpty()) signs.add(first.sign());
         if (!b.isEmpty()) signs.add(second.sign());
@@ -119,7 +104,7 @@ final class Cells {
             int[] p = extras != null && i < extras.length ? extras[i] : null;
             if (p != null && p.length == Kinds.PIC * Kinds.PIC) signs.add(new Board.Sign(extraKinds[i], p, "", -1, true));
         }
-        board.update(signs, now, speed);
+        board.update(signs, now);
     }
 
     /** A limit read as a picture is an unreadable one, so it is held for a moment like any other bad frame. */

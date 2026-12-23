@@ -67,7 +67,7 @@ final class QuestionTest {
             Check.eq("limit", r.limit, "80");
             Check.eq("sign", r.sign, "-");
             Board board = new Board();
-            new Cells().read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null, 83, 0);
+            new Cells().read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null, 0);
             Check.eq("empty board", board.shown().size(), 0);
         });
         Check.test("question sign: real signs stay", () -> {
