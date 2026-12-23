@@ -54,46 +54,38 @@ final class CellsTest {
             Check.test("cells: stale after " + lim + " seconds at " + speed, () -> {
                 fresh();
                 for (long t = 0; t <= lim + 1; t++) read("300m", speed, t, true);
-                Board.Sign c = camera();
-                Check.ok("stale", c.stale);
-                Check.eq("label", c.label(), "?");
-                Check.eq("alpha", c.alpha(), Board.STALE_ALPHA);
-                Check.ok("other not stale", !other().stale);
-                Check.eq("other label", other().label(), (120 - (lim + 1)) + " m");
+                Check.ok("not shown", camera() == null);
+                Check.eq("other", other().at, (120 - (lim + 1)) + " m");
             });
             Check.test("cells: fresh up to " + lim + " seconds at " + speed, () -> {
                 fresh();
                 for (long t = 0; t <= lim; t++) {
                     read("300m", speed, t, false);
-                    Check.eq("label at " + t, camera().label(), "300 m");
-                    Check.eq("alpha at " + t, camera().alpha(), 255);
-                    Check.ok("not stale at " + t, !camera().stale);
+                    Check.eq("shown at " + t, camera().at, "300 m");
                 }
             });
             Check.test("cells: exact edge at " + speed, () -> {
                 fresh();
                 cells.read(board, "-", "", null, "camera", "300m", null, null, null, Cells.number(speed), 0);
                 cells.read(board, "-", "", null, "camera", "300m", null, null, null, Cells.number(speed), lim * 1000L);
-                Check.ok("not stale at the limit", !camera().stale);
+                Check.ok("shown at the limit", camera() != null);
                 cells.read(board, "-", "", null, "camera", "300m", null, null, null, Cells.number(speed), lim * 1000L + 1);
-                Check.ok("stale 1 ms later", camera().stale);
+                Check.ok("gone 1 ms later", camera() == null);
             });
             Check.test("cells: back at once when the distance changes at " + speed, () -> {
                 fresh();
                 for (long t = 0; t <= lim + 2; t++) read("300m", speed, t, false);
-                Check.ok("stale first", camera().stale);
+                Check.ok("gone first", camera() == null);
                 read("250m", speed, lim + 3, false);
-                Check.eq("label", camera().label(), "250 m");
-                Check.eq("alpha", camera().alpha(), 255);
+                Check.eq("back", camera().at, "250 m");
             });
-            Check.test("cells: in force never dimmed at " + speed, () -> {
+            Check.test("cells: in force always shown at " + speed, () -> {
                 fresh();
                 int[] pic = new int[Kinds.PIC * Kinds.PIC];
                 for (long t = 0; t <= 30; t++) {
                     cells.read(board, "-", "", null, "-", "", null, new String[] {"f0"}, new int[][] {pic}, Cells.number(speed), t * 1000);
                 }
-                Check.ok("not stale", !board.shown().get(0).stale);
-                Check.eq("alpha", board.shown().get(0).alpha(), 255);
+                Check.eq("shown", board.shown().size(), 1);
             });
         }
         Check.test("cells: threshold boundary 14 vs 15", () -> {
@@ -107,8 +99,7 @@ final class CellsTest {
             for (String speed : new String[] {"5", "0", "?", null}) {
                 fresh();
                 for (long t = 0; t <= 30; t++) read("300m", speed, t, false);
-                Check.ok("not stale at " + speed, !camera().stale);
-                Check.eq("label at " + speed, camera().label(), "300 m");
+                Check.eq("shown at " + speed, camera().at, "300 m");
             }
         });
         Check.test("cells: signs in force are never stale", () -> {
@@ -119,16 +110,13 @@ final class CellsTest {
             }
             Check.eq("one sign", board.shown().size(), 1);
             Check.ok("in force", board.shown().get(0).inForce);
-            Check.ok("not stale", !board.shown().get(0).stale);
-            Check.eq("alpha", board.shown().get(0).alpha(), 255);
         });
         Check.test("cells: the phone card keeps the frozen text", () -> {
             fresh();
             for (long t = 0; t <= 7; t++) read("300m", "40", t, false);
             Check.ok("card text", cells.b.endsWith("chưa rõ"));
             Check.eq("card metres unknown", cells.second.metres(), -1);
-            Check.eq("slot label is the board rule (5 s at 40 km/h)", camera().label(), "?");
-            Check.eq("slot alpha", camera().alpha(), Board.STALE_ALPHA);
+            Check.ok("the slot leaves it out (5 s at 40 km/h)", camera() == null);
         });
     }
 
@@ -146,10 +134,9 @@ final class CellsTest {
                 for (long t = 0; t <= 12; t++) {
                     cells.read(board, r.sign, r.signDistance, r.signPic, r.camera, r.cameraDistance, r.cameraPic, null, null,
                             Cells.number(speed), t * 1000);
-                    Board.Sign c = camera();
-                    if (c == null) c = board.shown().get(0);
-                    Check.eq("stale at " + t, c.stale, t > lim);
-                    Check.eq("label at " + t, c.label(), t > lim ? "?" : "223 m");
+                    String at = null;
+                    for (Board.Sign s : board.shown()) if ("223 m".equals(s.at)) at = s.at;
+                    Check.eq("shown at " + t, at != null, t <= lim);
                 }
             });
         }
