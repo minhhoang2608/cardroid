@@ -47,6 +47,30 @@ final class Recovery {
         return new Step("home", "input keyevent KEYCODE_HOME", 2_000);
     }
 
+    /**
+     * How long Vietmap stays in front when the drive starts again without a bubble. Right after Android Auto connects,
+     * Vietmap may still be loading when it is sent back after 4 s, and then it shows no bubble until it is opened again.
+     */
+    static final long[] AGAIN_MS = {6_000, 8_000};
+    /** The bubble shows about 1.5 s after Vietmap leaves the front; the last step already waits 2 s. */
+    static final long BUBBLE_WAIT_MS = 1_500;
+
+    /** Vietmap once more for frontMs, then back to the same screen as steps(). */
+    static List<Step> again(boolean screenoff, long frontMs) {
+        List<Step> list = new ArrayList<>();
+        list.add(new Step("vietmap", "am start -n " + VIETMAP, frontMs));
+        list.add(screenoff ? homeStep() : new Step("black", "am start -n " + BLACK, 2_000));
+        return list;
+    }
+
+    /**
+     * Whether the start of a drive may open Vietmap once more: no bubble yet, and the phone is as we left it (our
+     * screen in front, not touched since). Otherwise the user is using it, and mayRecover decides later.
+     */
+    static boolean mayStartAgain(boolean bubbleSeen, String front, String home, boolean touched) {
+        return !bubbleSeen && !touched && ours(front, home);
+    }
+
     /** Whether a screen-off recovery shows the backdrop: the box is unknown, or the bubble is not in it. */
     static boolean locate(boolean screenoff, boolean boxKnown, String state) {
         return screenoff && (!boxKnown || !"ok".equals(state));
@@ -158,6 +182,11 @@ final class Recovery {
             if (touchAt <= since) return;
             if (touchAt >= ownFrom && touchAt <= ownTo) return;
             since = touchAt;
+        }
+
+        /** The last user activity, at uptime touchAt, is not one of our own actions. Unreadable (negative) counts as the user. */
+        boolean isUser(long touchAt) {
+            return touchAt < 0 || touchAt > ownTo;
         }
 
         boolean due(long now) {

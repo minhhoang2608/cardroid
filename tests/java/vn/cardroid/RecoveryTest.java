@@ -55,6 +55,26 @@ final class RecoveryTest {
             u.restart(60_000);
             Check.ok("arriving restarts", !u.due(74_999));
         });
+        Check.test("startAgain", () -> {
+            Check.eq("screen off", names(Recovery.again(true, 6_000)), "vietmap,home");
+            Check.eq("dim screen", names(Recovery.again(false, 6_000)), "vietmap,black");
+            Check.eq("longer in front", Recovery.again(true, 6_000).get(0).sleepMs, 6_000L);
+            Check.ok("each try is longer than the first", Recovery.AGAIN_MS[0] > 4_000 && Recovery.AGAIN_MS[1] > Recovery.AGAIN_MS[0]);
+            Check.ok("no bubble on the home screen", Recovery.mayStartAgain(false, "home", "home", false));
+            Check.ok("no bubble on our screen", Recovery.mayStartAgain(false, "vn.cardroid", "home", false));
+            Check.ok("bubble seen", !Recovery.mayStartAgain(true, "home", "home", false));
+            Check.ok("user touched", !Recovery.mayStartAgain(false, "home", "home", true));
+            Check.ok("user in an app", !Recovery.mayStartAgain(false, "com.google.android.youtube", "home", false));
+            Check.ok("front unreadable", !Recovery.mayStartAgain(false, null, "home", false));
+        });
+        Check.test("ownActionIsNoTouch", () -> {
+            Recovery.UserIdle u = new Recovery.UserIdle();
+            u.own(10_000, 10_200);
+            Check.ok("our key", !u.isUser(10_100));
+            Check.ok("just after", !u.isUser(10_200 + PowerKey.IGNORE_MS));
+            Check.ok("unreadable", u.isUser(-1));
+            Check.ok("later", u.isUser(10_201 + PowerKey.IGNORE_MS));
+        });
         Check.test("heldText", () -> {
             Check.eq("title", Recovery.HELD_TITLE, "Mất tín hiệu");
             Check.eq("body", Recovery.HELD_BODY, "Nhìn biển báo trên đường");
