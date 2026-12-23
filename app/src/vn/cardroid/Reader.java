@@ -118,10 +118,10 @@ final class Reader {
         r.red = (back >> 16 & 255) > 90 && (back >> 16 & 255) > 2 * (back >> 8 & 255);
         r.limit = sign(x + 94 * s, y + 96 * s, 68 * s);
         r.speed = text(area(x + 170 * s, y + 40 * s, x + 345 * s, y + 108 * s), false);
-        r.sign = sign(x + 95 * s, y + 272 * s, 42 * s);
         r.signDistance = text(area(x + 12 * s, y + 317 * s, x + 176 * s, y + 362 * s), false);
-        r.camera = sign(x + 261 * s, y + 272 * s, 42 * s);
+        r.sign = ahead(x + 95 * s, y + 272 * s, 42 * s, r.signDistance);
         r.cameraDistance = text(area(x + 182 * s, y + 317 * s, x + 345 * s, y + 362 * s), false);
+        r.camera = ahead(x + 261 * s, y + 272 * s, 42 * s, r.cameraDistance);
         if (picture(r.sign)) r.signPic = pic(x + 95 * s, y + 272 * s, 43 * s);
         if (picture(r.camera)) r.cameraPic = pic(x + 261 * s, y + 272 * s, 43 * s);
         extras(r, s);
@@ -213,6 +213,40 @@ final class Reader {
                 (int) Math.round(x1), (int) Math.round(y1)};
     }
 
+    /**
+     * A lower cell. The red bubble can be measured a few pixels too narrow, and then the thin grey ring of an empty
+     * cell is missed at its expected place, so it is looked for close by too. Only where Vietmap shows no distance:
+     * a warning always has one.
+     */
+    private String ahead(double cx, double cy, double radius, String distance) {
+        if ("--".equals(distance)) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dx = -2; dx <= 2; dx++) if (greyRing(cx + dx, cy + dy, radius)) return "-";
+            }
+        }
+        return sign(cx, cy, radius);
+    }
+
+    /** The outline of an empty cell: neutral grey almost all the way round. */
+    private boolean greyRing(double cx, double cy, double radius) {
+        int grey = 0;
+        for (int i = 0; i < 48; i++) {
+            double a = Math.PI * 2 * i / 48;
+            int x = (int) Math.round(cx + Math.cos(a) * radius * 0.93);
+            int y = (int) Math.round(cy + Math.sin(a) * radius * 0.93);
+            if (x < 0 || y < 0 || x >= w || y >= h) return false;
+            if (grey(px[y * w + x])) grey++;
+        }
+        return grey >= 40;
+    }
+
+    private static boolean grey(int c) {
+        int r = c >> 16 & 255;
+        int g = c >> 8 & 255;
+        int b = c & 255;
+        return Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && r > 100;
+    }
+
     /** Red ring + digits = speed limit number; grey ring = none; anything else = an icon we do not read. */
     private String sign(double cx, double cy, double radius) {
         int red = 0;
@@ -227,7 +261,7 @@ final class Reader {
             int g = c >> 8 & 255;
             int b = c & 255;
             if (r > 120 && r > g * 1.5 && r > b * 1.5) red++;
-            else if (Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && r > 100) grey++;
+            else if (grey(c)) grey++;
         }
         if (red >= 40) {
             double q = radius * 0.80 * 0.72;
