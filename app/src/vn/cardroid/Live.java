@@ -187,6 +187,7 @@ public final class Live {
                     } else if (step.sleepMs > 0) Thread.sleep(step.sleepMs);
                 }
                 userIdle.own(android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis());
+                if (why.equals("start") && !locate) startAgain(screenoff);
                 if (ScreenOff.afterRecover(screenoff, darkBefore, trip.mayDark()) == ScreenOff.After.DARK && Panel.off()) {
                     resend = true;
                     log("panel off (after recovery)");
@@ -197,6 +198,38 @@ public final class Live {
                 recovering = false;
             }
         }).start();
+    }
+
+    /** When a bubble was last read, in uptime. */
+    private static volatile long okAt;
+
+    /** At the start of a drive: opens Vietmap again, for longer, while it has not shown its bubble. Part of recover(). */
+    private static void startAgain(boolean screenoff) throws InterruptedException {
+        long leftFront = android.os.SystemClock.uptimeMillis() - 2_000;
+        for (long frontMs : Recovery.AGAIN_MS) {
+            long until = android.os.SystemClock.uptimeMillis() + Recovery.BUBBLE_WAIT_MS;
+            while (okAt < leftFront && android.os.SystemClock.uptimeMillis() < until) Thread.sleep(100);
+            if (okAt >= leftFront) return;
+            String home = Front.home(sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"));
+            String front = Front.top(sh("dumpsys activity activities"));
+            boolean touched = userIdle.isUser(Panel.lastUserActivity());
+            if (!Recovery.mayStartAgain(okAt >= leftFront, front, home, touched) || inCall()) {
+                log("start: no bubble, left alone, front=" + front + " touched=" + touched);
+                return;
+            }
+            log("start: no bubble, vietmap again for " + frontMs + " ms");
+            for (Recovery.Step step : Recovery.again(screenoff, frontMs)) {
+                if (!step.name.equals("vietmap")) {
+                    // The user took over while Vietmap was in front: do not take the screen away.
+                    if (userIdle.isUser(Panel.lastUserActivity()) || inCall()) return;
+                    leftFront = android.os.SystemClock.uptimeMillis();
+                }
+                long from = android.os.SystemClock.uptimeMillis();
+                sh(step.command);
+                userIdle.own(from, android.os.SystemClock.uptimeMillis());
+                Thread.sleep(step.sleepMs);
+            }
+        }
     }
 
     /** Reads KEY_POWER from its input device on a daemon thread. Not found or unreadable: logs once, old path stays. */
@@ -700,6 +733,7 @@ public final class Live {
             } catch (Exception e) {
                 log("read " + e);
             }
+            if (state.equals("ok")) okAt = android.os.SystemClock.uptimeMillis();
             if (lastShown || state.equals("ok")) shownAt = android.os.SystemClock.uptimeMillis();
             if (state.equals("ok")) {
                 held = false;
