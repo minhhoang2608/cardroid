@@ -27,7 +27,7 @@ Cardroid đọc bong bóng của Vietmap trên điện thoại và vẽ một ô
 - Tắt hẳn màn hình điện thoại khi chạy mà vẫn đọc được bong bóng. Chạm nhanh hai lần, bấm nút nguồn hoặc nhấc máy lên thì sáng lại; 15 giây không chạm thì tối lại. Chạm lúc màn đang tối không đi tới app bên dưới. Có cuộc gọi hay ngắt xe thì màn sáng lại.
 - Muốn màn hình đen như trước thì tắt tuỳ chọn "Tắt hẳn màn hình khi chạy": màn tối nhẹ, có khoá chạm (giữ 2 giây để mở).
 - Không kéo bạn ra khỏi app đang dùng: bong bóng bị che thì ô ghi "Mất tín hiệu". Cardroid chỉ tự mở lại Vietmap khi không thấy bong bóng và bạn không dùng điện thoại (màn đang tối, hoặc để yên ở màn hình chính 15 giây). Mở biểu tượng Cardroid trên xe để chạy lại ngay.
-- Đang có cuộc gọi mà bong bóng bị che thì ô ghi "Mất tín hiệu", không giữ số cũ. Số mét đứng yên khi xe đang chạy thì ô mờ đi và ghi "?".
+- Đang có cuộc gọi mà bong bóng bị che thì ô ghi "Mất tín hiệu", không giữ số cũ. Vietmap còn hiện biển nào thì ô hiện biển đó, kể cả khi số mét đứng yên (dừng đèn đỏ, kẹt xe).
 - Trang "Chẩn đoán" liệt kê các lần đọc gần nhất để gửi khi báo lỗi.
 - Không vẽ được ô thì dùng một thẻ thông báo làm dự phòng.
 
@@ -90,7 +90,7 @@ Dự án được tổ chức như một dây chuyền: người viết yêu c�
 ## Giới hạn đã biết
 
 - Dựa vào giao diện của Vietmap và API ẩn của Android, nên bản cập nhật của họ có thể làm hỏng.
-- Vietmap đôi khi để khoảng cách đứng yên; ô khi đó ghi "?".
+- Vietmap đôi khi để lại biển cũ với số mét đứng yên dù xe đã đi qua; ô hiện y như vậy tới khi Vietmap bỏ.
 - Ô đè lên vị trí thẻ tin nhắn của Android Auto.
 - Chưa thấy Vietmap đưa biển tốc độ tối thiểu vào bong bóng, nên ô chưa hiện được biển này.
 - Chưa thử trên xe thật: tắt màn suốt một chuyến đi, nút nguồn khi đang nối xe, nhấc máy trên đường xóc. Danh sách việc cần thử ở [issue #12](https://github.com/minhhoang2608/cardroid/issues/12).
